@@ -6,7 +6,7 @@ Filetype: `python`. Pack `python` (installer checklist, or `<leader>Sp` → Lang
 
 | What | With |
 |---|---|
-| Types, navigation, hover | `basedpyright` (type checking "standard"; a `pyproject.toml`/`pyrightconfig.json` setting wins) |
+| Types, navigation, hover | `basedpyright` (type checking "standard"; a `pyproject.toml`/`pyrightconfig.json` setting wins). `K` shows the **docstring** from the project's interpreter (`inspect.getdoc`, so numpy/pandas docs appear even though their stubs only carry types), or the LSP docstring when the symbol belongs to a local variable (`obj3.isna`). Code examples and signatures are left out and the window opens clean (no line numbers). It has `f` full screen, `y` copy all and `q` close; `gK` keeps the LSP type hover |
 | Lint, quick fixes, imports | `ruff` (its server; in light mode it runs as a linter instead) |
 | Format on save | `ruff` (organize imports, then format) |
 | Debug | `debugpy` (Mason; `Pk` repairs it) |
@@ -56,9 +56,10 @@ item per line.
 **Reading the data**: every numeric array, Series or column gets a dim `mean ± std · min…max · n=…` line, and values
 more than two standard deviations out are bold; the header's dtype row is colored by kind (int, float, text, bool,
 date) and counts nulls as `·N`; `None`/`NaN` print as `∅` and infinities as `∞`. A numeric Series gains a `spark`
-column (`▁▂▃▄▅▆▇█`) and a small histogram with ranges; numeric table cells get an Excel-like background by sign and
-magnitude (red/blue, with light or dark shades taken from `vim.o.background`), and correlation matrices add a
-`-1 red · 0 dim · +1 blue` legend. A run ends with a dim `✓ 0.42s · exit 0`. Each `pr` clears the pane (and its scrollback) first, so only the last
+column (`▁▂▃▄▅▆▇█`) and a small histogram with ranges (empty ranges show `·`, with a legend
+`spark ▁ min … █ max · histogram bars = counts per range`); an unnamed Series labels its values column `value`.
+Numeric table cells get an Excel-like background by sign and magnitude (red/blue, with light or dark shades taken
+from `vim.o.background`), and correlation matrices add a `-1 red · 0 dim · +1 blue` legend. A run ends with a dim `✓ 0.42s · exit 0`. Each `pr` clears the pane (and its scrollback) first, so only the last
 result is on screen; `<leader>Sp` → Python → *Clear terminal on run* turns that off. Negative numbers are red, the
 rest cyan.
 A crash shows the traceback without the runner's own frames; with `rich` installed (`uv add --dev rich`) it is
@@ -70,9 +71,10 @@ the command that installs its inline dependencies.
 
 **Plots**: when a script calls `plt.show()`, the runner saves the figure as a transparent PNG under
 `$XDG_CACHE_HOME/leader/plots` (or `~/.cache/leader/plots`), draws it in the pane with truecolor quadrant blocks
-(`▀▄▌▐▚▞▖▗▘▙▛▜▝▟`, two pixels per axis per cell) scaled to the split, and prints a dim `→ /path/fig-….png` you can
-open with `o` or `xdg-open`. The background follows
-the theme (`--light`). `<leader>Sp` → Python → *Plots in terminal* disables it (a normal `show()` window returns).
+(`▀▄▌▐▚▞▖▗▘▙▛▜▝▟`, two pixels per axis per cell) scaled to the split, and also writes a small HTML page showing the
+image at full width. Its path is printed as a **clickable OSC 8 link**; follow it with the mouse, with `gx` on the
+terminal line, or with `<leader>pg` (opens the newest figure in the browser). The background follows the theme
+(`--light`). `<leader>Sp` → Python → *Plots in terminal* disables it (a normal `show()` window returns).
 No extra dependency: matplotlib already brings Pillow.
 
 **Package vs file**: `uv init --app` writes `src/<pkg>/__init__.py` with a `main()` and a `[project.scripts]` entry.

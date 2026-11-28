@@ -580,6 +580,7 @@ end
 
 local maps = {
   { "r", "run file (pretty output)", run_file },
+  { "g", "open last plot in browser", pypretty.open_plot },
   { "p", "run project (entry point)", run_project },
   { "l", "run as module (-m)", run_module },
   {

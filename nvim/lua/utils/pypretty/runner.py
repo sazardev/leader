@@ -11,7 +11,8 @@ The script runs exactly as `python <script.py>` does (same `sys.argv`, `sys.path
   - sympy expressions use sympy's unicode pretty printer when sympy is installed (no dependency is added);
   - lists, dicts, tuples and sets wrap with indentation; missing values are `∅` and infinities `∞`;
   - a crash shows a clean traceback (rich's, with locals with `--locals`), and the run ends with a dim timing badge.
-  - `plt.show()` draws the figure in the pane with truecolor half blocks and reports the PNG path (`--no-plots` off).
+  - `plt.show()` draws the figure in the pane with truecolor quadrant blocks, writes an HTML page that shows the
+    image at full width, and prints a clickable OSC 8 link (also followable with `gx` or `<leader>pg`).
 
 Every run clears the terminal pane first (and its scrollback) so only the last result is on screen; `--no-clear`
 leaves what was there. Everything is sized to the terminal: the pane's width, and a frame is cut at the pane's height (pandas adds
@@ -265,7 +266,7 @@ def histogram(values, width=24, bins=5):
         % (
             short(low + (high - low) * at / bins).rjust(7),
             short(low + (high - low) * (at + 1) / bins).rjust(7),
-            "█" * max(1, round(count / peak * width)) if count else "",
+            "█" * max(1, round(count / peak * width)) if count else "·",
         )
         for at, count in enumerate(counts)
     ]
@@ -444,7 +445,7 @@ def frame(value, columns, lines, color):
 
     names = ["" if name is None else str(name) for name in value.index.names]
     if series:
-        heads = ["" if value.name is None else str(value.name)]
+        heads = ["value" if value.name is None else str(value.name)]
     elif value.columns.nlevels > 1:
         heads = [" / ".join(str(part) for part in column) for column in value.columns]
     else:
@@ -608,6 +609,8 @@ def frame(value, columns, lines, color):
                 )
                 if chart:
                     out += [dim(fit(line, columns), color) for line in chart]
+                if spark_at is not None:
+                    out.append(dim(fit("spark ▁ min … █ max · histogram bars = counts per range", columns), color))
     else:
         shown, total_numeric = 0, sum(1 for at in range(len(names), count) if stats[at])
         for at in range(len(names), count):
@@ -855,6 +858,11 @@ def render_image(path, columns, lines):
         return None
 
 
+def link(url, text, color=True):
+    """An OSC 8 hyperlink: terminals that support it open the URL on click."""
+    return "\x1b]8;;%s\x1b\\%s\x1b]8;;\x1b\\" % (url, dim(text, color))
+
+
 def install_plots(pyplot, columns, lines):
     """Replace show(): draw the figures here instead of opening a window, and report the PNG path."""
 
@@ -867,10 +875,19 @@ def install_plots(pyplot, columns, lines):
                     continue
                 path = os.path.join(directory, "fig-%s-%d.png" % (time.strftime("%Y%m%d-%H%M%S"), number))
                 figure.savefig(path, bbox_inches="tight", transparent=True)
+                html_path = path[:-4] + ".html"
+                page = (
+                    "<meta charset='utf-8'>"
+                    "<style>html,body{margin:0;background:%s}img{display:block;width:100%%;height:auto}</style>"
+                    "<img src='%s' alt='figure'>" % ("#fff" if LIGHT else "#18181c", os.path.basename(path))
+                )
+                with open(html_path, "w") as page_file:
+                    page_file.write(page)
                 art = render_image(path, columns - 1, lines)
                 if art:
                     sys.stdout.write(art + "\n")
-                sys.stdout.write(dim("→ " + path, True) + "\n")
+                # the link text is the path itself: clickable (OSC 8) and copyable / gx-able
+                sys.stdout.write(link("file://" + html_path, "→ " + html_path) + "\n")
                 sys.stdout.flush()
             pyplot.close("all")
         except Exception as error:

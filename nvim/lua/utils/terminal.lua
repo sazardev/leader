@@ -58,6 +58,25 @@ function M.attach_keys(buf, close)
     pcall(vim.cmd, "wincmd p")
     vim.o.eventignore = ignore
   end, "Terminal unfocus (Shift+Esc)")
+  -- the pretty runner prints an OSC 8 link with the plot path; `gx` opens it without a mouse
+  vim.keymap.set("n", "gx", function()
+    local line = vim.api.nvim_get_current_line()
+    local at = vim.fn.col "." - 1
+    for _, suffix in ipairs { "html", "png" } do
+      local from = 1
+      while true do
+        local start, finish = line:find("/%S+%." .. suffix, from)
+        if not start then
+          break
+        end
+        if at >= start - 1 and at <= finish then
+          vim.ui.open(line:sub(start, finish))
+          return
+        end
+        from = finish + 1
+      end
+    end
+  end, { buffer = buf, desc = "Open plot path under cursor" })
 end
 
 --- Run `cmd` in the integrated terminal with cwd `dir`, leaving the cursor in it (Esc closes the window).

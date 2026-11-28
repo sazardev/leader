@@ -227,6 +227,62 @@ eq(
   pypretty.command("python3", "/r/a.py", { plots = false }),
   "python3 " .. vim.fn.shellescape(pypretty.runner()) .. " --no-plots " .. vim.fn.shellescape "/r/a.py"
 )
+local old_cache = vim.env.XDG_CACHE_HOME
+local cache = vim.fn.tempname()
+vim.fn.mkdir(cache .. "/leader/plots", "p")
+vim.env.XDG_CACHE_HOME = cache
+eq(
+  "pypretty: plots dir", pypretty.plots_dir(), cache .. "/leader/plots"
+)
+eq("pypretty: no plot yet", pypretty.latest_plot(), nil)
+vim.fn.writefile({ "html" }, cache .. "/leader/plots/fig-a.html")
+eq("pypretty: latest plot", pypretty.latest_plot(), cache .. "/leader/plots/fig-a.html")
+if old_cache then
+  vim.env.XDG_CACHE_HOME = old_cache
+else
+  vim.env.XDG_CACHE_HOME = nil
+end
+
+-- pyhelp: resolve aliases and the symbol under the cursor
+local pyhelp = require "utils.pyhelp"
+local original_buf = vim.api.nvim_get_current_buf()
+local helpbuf = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_buf_set_lines(helpbuf, 0, -1, false, {
+  "import numpy as np",
+  "print(np.exp(1))",
+  "from pandas import Series as S",
+  "S([1])",
+})
+vim.api.nvim_set_current_buf(helpbuf)
+vim.api.nvim_win_set_cursor(0, { 2, 11 })
+eq("pyhelp: dotted symbol", pyhelp.symbol(), "np.exp")
+eq("pyhelp: alias module", pyhelp.module("np.exp"), "numpy")
+eq("pyhelp: resolved symbol", pyhelp.resolved("np.exp"), "numpy.exp")
+vim.api.nvim_win_set_cursor(0, { 4, 2 })
+eq("pyhelp: from-import alias", pyhelp.resolved("S"), "pandas.Series")
+pyhelp.open({ "## fake", "some documentation" }, "fake")
+local docwin = vim.api.nvim_get_current_win()
+local docbuf = vim.api.nvim_win_get_buf(docwin)
+eq("pyhelp: no line numbers", vim.wo[docwin].number, false)
+local footer = vim.api.nvim_buf_get_lines(docbuf, vim.api.nvim_buf_line_count(docbuf) - 1, -1, false)[1]
+eq("pyhelp: footer shows the keys", footer:find("q close · f full screen · y copy all") ~= nil, true)
+local copy_key = false
+for _, mapping in ipairs(vim.api.nvim_buf_get_keymap(docbuf, "n")) do
+  if mapping.lhs == "y" then
+    copy_key = true
+  end
+end
+eq("pyhelp: y copies everything", copy_key, true)
+vim.api.nvim_win_close(vim.api.nvim_get_current_win(), true)
+local cleaned = pyhelp.clean(
+  "## fake\n`signature`\n---\nexp(x, /, out=None)\n\nDescription.&nbsp;&nbsp;  \n\nExamples\n--------\n>>> np.exp(1)\n2.718\n"
+)
+eq("pyhelp: docs are prose only", cleaned, "## fake\n\nDescription.")
+eq("pyhelp: hover markup", pyhelp.hover_text({ kind = "markdown", value = "hello" }), "hello")
+eq("pyhelp: hover marked strings", pyhelp.hover_text({ { language = "python", value = "a" }, "b" }), "a\nb")
+if vim.api.nvim_buf_is_valid(original_buf) then
+  vim.api.nvim_set_current_buf(original_buf)
+end
 
 -- ── the menu ───────────────────────────────────────────────────────────────
 local ok, maps = pcall(require, "languages.actions.python")
@@ -251,6 +307,7 @@ else
   eq("command: PythonInit", vim.fn.exists ":PythonInit", 2)
   for _, key in ipairs {
     "r",
+    "g",
     "p",
     "l",
     "i",

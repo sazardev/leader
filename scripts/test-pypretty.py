@@ -7,6 +7,7 @@ import contextlib
 import importlib.util
 import io
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -42,6 +43,7 @@ def load():
 
 def strip(text):
     """The visible text: drop the ANSI escapes (the terminal's own protocol, not the script's output)."""
+    text = re.sub(r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)", "", text)  # OSC 8 links
     clean = ""
     i = 0
     while i < len(text):
@@ -134,7 +136,9 @@ def main():
             fake.show()
         text = strip(shown.getvalue())
         check("plot: show() is replaced", callable(fake.show), True)
-        check("plot: it reports the PNG path", text.startswith("→ ") and text.strip().endswith(".png"), True)
+        check("plot: it reports the figure path", text.startswith("→ ") and text.strip().endswith(".html"), True)
+        check("plot: the path is a clickable OSC 8 link", "\x1b]8;;file://" in shown.getvalue(), True)
+        check("plot: an HTML page is written", any(name.endswith(".html") for name in os.listdir(os.path.join(cache, "leader", "plots"))), True)
         check("plot: the PNG is in the plots folder", os.path.basename(os.path.dirname(text.strip())), "plots")
     if old_cache is None:
         del os.environ["XDG_CACHE_HOME"]
@@ -240,6 +244,10 @@ def main():
         runner.CONDITIONAL = was
         series_stats = strip(runner.render(pandas.Series([1, 4, 2, 8, 3, 7, 1.5, 6], name="temp"), 80, 24, True))
         check("series: summary and histogram", "±" in series_stats and "█" in series_stats and "–" in series_stats, True)
+        unnamed = strip(runner.render(pandas.Series([4, 7, -5, 3]), 80, 24, True))
+        check("series: an unnamed one gets a value header", "value" in unnamed, True)
+        check("series: spark and histogram get a legend", "spark ▁ min … █ max" in unnamed, True)
+        check("histogram: empty ranges show a dot", "·" in unnamed, True)
         wide = strip(runner.render(pandas.DataFrame({f"c{i}": [1] for i in range(40)}), 80, 24, True))
         check("frame: too many columns are cut with …", " … " in wide, True)
         big = strip(runner.render(pandas.DataFrame({"a": range(100)}), 80, 24, True))

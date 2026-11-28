@@ -18,6 +18,7 @@ local MODULES = {
   "sql",
   "pyimports",
   "pyclean",
+  "pyhelp",
 }
 
 function M.setup()

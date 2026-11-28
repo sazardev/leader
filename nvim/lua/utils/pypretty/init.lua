@@ -4,6 +4,39 @@
 -- traceback. Pure: it only builds a command string.
 local M = {}
 
+--- Directory where runner.py saves the figures of `plt.show()`
+---@return string
+function M.plots_dir()
+  local base = vim.env.XDG_CACHE_HOME or (vim.fn.expand "~") .. "/.cache"
+  return base .. "/leader/plots"
+end
+
+--- The newest figure page (or PNG) from a previous `pr`
+---@return string?
+function M.latest_plot()
+  local dir = M.plots_dir()
+  local pages = vim.fn.glob(dir .. "/fig-*.html", false, true)
+  local images = vim.fn.glob(dir .. "/fig-*.png", false, true)
+  local files = #pages > 0 and pages or images
+  local function stamp(path)
+    local info = vim.uv.fs_stat(path)
+    return info and info.mtime and info.mtime.sec or 0
+  end
+  table.sort(files, function(a, b)
+    return stamp(a) > stamp(b)
+  end)
+  return files[1]
+end
+
+--- Open the newest figure in the default browser (`vim.ui.open`)
+function M.open_plot()
+  local plot = M.latest_plot()
+  if not plot then
+    return require("utils.log").warn "Python: no plot yet (run a script with plt.show())"
+  end
+  vim.ui.open(plot)
+end
+
 --- The runner, found next to this module (like agent/kit/build/use/drivers/web_runner.cjs)
 ---@return string
 function M.runner()
