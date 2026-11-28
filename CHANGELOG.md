@@ -2,6 +2,16 @@
 
 All notable changes, newest first. Generated from the Conventional Commits since each tag (<leader>GRc).
 
+## [1.29.3] - 2026-11-28
+
+### Features
+
+- **python:** pretty output, plot links and K docstrings (b1374a8)
+
+### Other changes
+
+- chore(packaging): point the Arch packages at v1.29.2 (6deb29b)
+
 ## [1.29.2] - 2026-11-26
 
 ### Features
