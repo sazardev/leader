@@ -1,6 +1,6 @@
 pkgbase = leader-editor
 	pkgdesc = Neovim with a fast, opinionated config in its own GPU window
-	pkgver = 1.29.2
+	pkgver = 1.29.3
 	pkgrel = 1
 	url = https://sazardev.github.io/leader/
 	arch = x86_64
@@ -21,7 +21,7 @@ pkgbase = leader-editor
 	provides = leader
 	conflicts = leader-editor-bin
 	options = !lto
-	source = leader-1.29.2.tar.gz::https://github.com/sazardev/leader/archive/refs/tags/v1.29.2.tar.gz
-	sha256sums = 955a048a59b01a91fef10f609c19952b98e0071eac35e13a014f036332758852
+	source = leader-1.29.3.tar.gz::https://github.com/sazardev/leader/archive/refs/tags/v1.29.3.tar.gz
+	sha256sums = 3e28a3be405e82c980e2237a9dc12b6517bd950b882ecf09e80a7e017114446f
 
 pkgname = leader-editor
