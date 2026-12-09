@@ -794,6 +794,7 @@ local defaults = {
 
   -- Git (lua/commit/, menu <leader>G): commits with Conventional Commits
   git = {
+    blame = true, -- current-line blame (author · date); <leader>Gb and Settings toggle it live
     -- <leader>Gi (lua/gitignore/): what it looks at to suggest .gitignore topics
     ignore = {
       depth = 3, -- levels of folders read under the git root (dependency and build folders are never entered)

@@ -3,7 +3,7 @@ return {
   "f-person/git-blame.nvim",
   lazy = false,
   opts = {
-    enabled = true,
+    enabled = require("core.settings").git.blame ~= false,
     message_template = " <author> · <date>",
     date_format = "%Y-%m-%d",
     virtual_text_column = 80,

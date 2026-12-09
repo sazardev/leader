@@ -30,6 +30,7 @@ local NAMES = {
   "agent",
   "skills",
   "languages",
+  "git",
   "csharp",
   "go",
   "python",
