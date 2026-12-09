@@ -130,7 +130,7 @@ Per language: Python (`<leader>p`: basedpyright "standard" with the .venv as int
 
 ## Performance
 
-- **git-blame** is off by default — toggle with `<leader>Gb` (no `BufRead` overhead)
+- **git-blame** shows `author · date` on the current line by default (minimal template, no summary) — toggle with `<leader>Gb`
 - **Telescope** respects `.gitignore` in `find_files` (skip `node_modules`, `dist/`, etc.)
 - **nvim-tree** hides git-ignored dirs by default — toggle with `I` or `git.ignore = false`
 - Plugins are lazy-loaded via events, ft, cmd, or keys (not on startup)

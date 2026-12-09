@@ -1,11 +1,12 @@
--- Inline blame: disabled by default, toggled with <leader>Gb (no overhead on BufRead)
+-- Inline blame: author · date on the current line, toggled with <leader>Gb
 return {
   "f-person/git-blame.nvim",
-  cmd = "GitBlameToggle",
+  lazy = false,
   opts = {
-    date_format = "%Y-%m-%d %H:%M",
+    enabled = true,
+    message_template = " <author> · <date>",
+    date_format = "%Y-%m-%d",
     virtual_text_column = 80,
-    enabled = false,
   },
   config = function(_, opts)
     require("gitblame").setup(opts)
