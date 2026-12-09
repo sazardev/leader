@@ -2,7 +2,7 @@
 -- Polls (stat) the Alacritty config files every `watch_ms`. Polling is used
 -- instead of inotify because in WSL the config lives on Windows (/mnt/c) and those
 -- changes generate no events. It only runs while the active theme is the terminal one.
-local alacritty = require "appearance.alacritty"
+local source = require "appearance.source"
 local settings = require "core.settings"
 
 local M = {}
@@ -35,7 +35,7 @@ function M.start(on_change)
     interval,
     interval,
     vim.schedule_wrap(function()
-      if alacritty.is_stale() then
+      if source.is_stale() then
         on_change()
       end
     end)

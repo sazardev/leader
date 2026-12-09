@@ -2,7 +2,7 @@
 -- "default" = settings.theme.name (gruvbox). "terminal" = Alacritty palette
 -- converted to a base46 theme (see terminal_theme.lua). Any chosen theme
 -- (also from the NvChad picker) is remembered across sessions.
-local alacritty = require "appearance.alacritty"
+local source = require "appearance.source"
 local log = require "utils.log"
 local settings = require "core.settings"
 local state = require "appearance.state"
@@ -43,10 +43,20 @@ function M.initial()
     end
     -- the compiled cache already is this config, untouched: no need to look for it or parse it
     local compiled = state.read_compiled()
-    if compiled.theme == M.TERMINAL and compiled.signature and alacritty.unchanged(compiled.signature) then
+    local dark_ok = true
+    if compiled.source == "herdr-app" then
+      dark_ok = (compiled.dark == source.is_dark())
+    end
+    if
+      compiled.theme == M.TERMINAL
+      and compiled.signature
+      and compiled.source == source.source_id()
+      and dark_ok
+      and source.unchanged(compiled.signature)
+    then
       return M.TERMINAL
     end
-    return alacritty.load() and M.TERMINAL or M.default()
+    return source.load() and M.TERMINAL or M.default()
   end
   return saved or M.default()
 end
@@ -70,9 +80,13 @@ end
 --- stays stale and the polling recompiles (with a re-read that change would be lost).
 function M.persist()
   local name = M.current()
-  local loaded = name == M.TERMINAL and alacritty.load() or nil
+  local loaded = name == M.TERMINAL and source.load() or nil
   state.write_choice(name)
   applied = loaded and loaded.signature or nil
+  local dark_val = nil
+  if loaded and loaded.dark ~= nil then
+    dark_val = loaded.dark
+  end
   -- the palette goes with its signature: the next start reads it from here instead of searching and parsing the config
   state.write_compiled {
     theme = name,
@@ -80,6 +94,8 @@ function M.persist()
     palette = loaded and loaded.palette or nil,
     config = loaded and loaded.config or nil,
     theme_file = loaded and loaded.theme_file or nil,
+    source = loaded and loaded.source or nil,
+    dark = dark_val,
   }
   M.watch()
 end
@@ -89,8 +105,8 @@ end
 ---@return boolean ok
 function M.use(name)
   if name == M.TERMINAL then
-    alacritty.reset()
-    local loaded, err = alacritty.load()
+    source.reset()
+    local loaded, err = source.load()
     if not terminal_enabled() then
       log.warn "Terminal theme is disabled (settings.theme.terminal.enabled)"
       return false
@@ -122,18 +138,24 @@ end
 function M.sync()
   local desired = M.initial()
   local compiled = state.read_compiled()
+  local dark_ok = true
+  if compiled.source == "herdr-app" then
+    dark_ok = (compiled.dark == source.is_dark())
+  end
   -- the usual start: the cache was compiled from these very files. Only `stat` (a full read costs ~60 ms on WSL)
   if
     desired == M.TERMINAL
     and compiled.theme == M.TERMINAL
     and compiled.signature
-    and alacritty.unchanged(compiled.signature)
+    and compiled.source == source.source_id()
+    and dark_ok
+    and source.unchanged(compiled.signature)
   then
     applied = compiled.signature
-    alacritty.prime(compiled.signature)
+    source.prime(compiled.signature)
     return false
   end
-  local signature = desired == M.TERMINAL and alacritty.signature() or nil
+  local signature = desired == M.TERMINAL and source.signature() or nil
   if compiled.theme == desired and compiled.signature == signature then
     applied = signature
     return false
@@ -148,10 +170,10 @@ function M.refresh()
   if M.current() ~= M.TERMINAL or not terminal_enabled() then
     return false
   end
-  if applied and alacritty.unchanged(applied) then
+  if applied and source.unchanged(applied) then
     return false -- nothing changed (FocusGained calls this every time): no search, no parse
   end
-  local signature = alacritty.signature()
+  local signature = source.signature()
   if not signature or signature == applied then
     return false
   end
@@ -163,7 +185,7 @@ end
 ---@return string
 function M.info()
   local name = M.current()
-  local loaded = name == M.TERMINAL and alacritty.load() or nil
+  local loaded = name == M.TERMINAL and source.load() or nil
   if loaded then
     local p = loaded.palette
     local live = watcher.active() and ("live every %d ms"):format(settings.theme.terminal.watch_ms) or "NOT watching"
@@ -174,7 +196,7 @@ function M.info()
       live
     )
   end
-  local detected = alacritty.find_config() and "Alacritty detected" or "no Alacritty config"
+  local detected = source.load() and (source.label() .. " detected") or ("no " .. source.label() .. " config")
   return ("Theme: %s · %s"):format(name, detected)
 end
 

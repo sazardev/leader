@@ -16,8 +16,9 @@ local defaults = {
     terminal = {
       enabled = true,
       config = nil, -- path to alacritty.toml; nil = autodetect (Linux, Windows, WSL)
+      source = "auto", -- "auto" | "alacritty" | "herdr-app": where the "terminal" theme inherits from
       min_contrast = 3.0, -- minimum contrast of the accent colors against the background
-      watch_ms = 1000, -- polling of the Alacritty config to follow it live (0 = off)
+      watch_ms = 1000, -- polling of the terminal config to follow it live (0 = off)
     },
   },
 

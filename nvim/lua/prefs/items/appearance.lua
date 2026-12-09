@@ -33,7 +33,7 @@ return {
           end),
         },
         {
-          label = "Terminal theme (Alacritty)",
+          label = "Terminal theme (" .. require("appearance.source").label() .. ")",
           run = done(function()
             return appearance().use(appearance().TERMINAL)
           end),

@@ -48,7 +48,7 @@ function M.tokens(m, name)
   if m.cache[name] == nil then
     local ok, tokens = pcall(function()
       if name == "terminal" then
-        local loaded = require("appearance.alacritty").load()
+        local loaded = require("appearance.source").load()
         local theme = require("appearance.terminal_theme").build(
           loaded.palette,
           require("core.settings").theme.terminal.min_contrast
@@ -346,7 +346,7 @@ function M.state()
       end
     end
   end
-  local terminal = require("core.settings").theme.terminal.enabled and require("appearance.alacritty").load() ~= nil
+  local terminal = require("core.settings").theme.terminal.enabled and require("appearance.source").load() ~= nil
   return {
     names = names,
     kind = kind,
