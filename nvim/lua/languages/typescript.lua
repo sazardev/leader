@@ -1,5 +1,6 @@
 -- TypeScript / JavaScript: vtsls for types, eslint's server where the project has an eslint config, biome where it has
--- a biome.json (then it formats too; prettier otherwise). Menu: package.json scripts, tests in the editor (vitest,
+-- a biome.json (then it formats too; prettier otherwise), angularls in Angular projects (angular.json root) for the
+-- templates. Menu: package.json scripts, tests in the editor (vitest,
 -- jest, bun), typecheck to the quickfix list, imports, project setup.
 local fmt = { "biome", "prettier", stop_after_first = true }
 local eslint = { "eslint_d" }
@@ -7,8 +8,8 @@ local eslint = { "eslint_d" }
 return {
   filetypes = { "typescript", "typescriptreact", "javascript", "javascriptreact" },
   treesitter = { "javascript", "typescript", "tsx", "jsdoc" },
-  lsp = { "vtsls", "eslint", "biome" },
-  mason = { full = { "prettier", "eslint_d", "vtsls", "eslint-lsp", "biome" } },
+  lsp = { "vtsls", "eslint", "biome", "angularls" },
+  mason = { full = { "prettier", "eslint_d", "vtsls", "eslint-lsp", "biome", "angular-language-server" } },
   formatters = {
     javascript = fmt,
     typescript = fmt,
