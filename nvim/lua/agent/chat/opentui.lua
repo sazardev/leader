@@ -27,7 +27,7 @@ local last_ack_id, last_ack_ok, last_ack_error
 
 ---@return integer epoch milliseconds
 local function now_ms()
-  return os.time() * 1000 + math.floor((vim.uv.hrtime() % 1_000_000_000) / 1_000_000)
+  return os.time() * 1000 + math.floor((vim.uv.hrtime() % 1000000000) / 1000000)
 end
 
 ---@param text string?
@@ -35,7 +35,7 @@ end
 ---@return string
 local function clip(text, limit)
   text = text or ""
-  limit = limit or 100_000
+  limit = limit or 100000
   if #text > limit then
     return vim.fn.strcharpart(text, 0, limit) .. "\n… (truncated in OpenTUI view)"
   end
@@ -90,7 +90,7 @@ function M.message_snapshot()
   local budget = 2 * 1024 * 1024
   for i = #(session.messages or {}), 1, -1 do
     local msg = session.messages[i]
-    local text = clip(msg.text, math.min(100_000, budget))
+    local text = clip(msg.text, math.min(100000, budget))
     budget = budget - #text
     local item = {
       id = ("%s:%d"):format(session.id, i),
@@ -103,7 +103,7 @@ function M.message_snapshot()
       item.usage = msg.usage
     end
     if msg.role == "tool" then
-      item.error = clip(msg.text, 2_000)
+      item.error = clip(msg.text, 2000)
     end
     table.insert(out, 1, item)
     if budget <= 0 then

@@ -14,7 +14,7 @@ M.FILE = vim.fn.stdpath "cache" .. "/leader-activity-" .. vim.fn.getpid() .. ".j
 
 ---@return integer epoch milliseconds, readable from another process
 local function now_ms()
-  return os.time() * 1000 + math.floor((vim.uv.hrtime() % 1_000_000_000) / 1_000_000)
+  return os.time() * 1000 + math.floor((vim.uv.hrtime() % 1000000000) / 1000000)
 end
 
 local function cfg()

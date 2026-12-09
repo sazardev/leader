@@ -709,7 +709,7 @@ function M._launch(session, sel, clean, system, prompt, injected, profile, dropp
   window.set_running(true)
   window.pending_text, window.pending_think = "", ""
   window.turn_cancelled = false
-  local turn_id = ("%s:%d:%d"):format(session.id, os.time(), math.random(1, 1_000_000_000))
+  local turn_id = ("%s:%d:%d"):format(session.id, os.time(), math.random(1, 1000000000))
   window.turn_id = turn_id
   local function live()
     return window.running and window.turn_id == turn_id and not window.turn_cancelled
