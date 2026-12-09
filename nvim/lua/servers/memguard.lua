@@ -59,6 +59,13 @@ function M.setup()
   end, vim.api.nvim_create_namespace "memguard")
 
   local busy = false
+  -- Same columns tree_mb parses (pid ppid rss-KB args); Windows has no ps
+  local ps_cmd = (vim.fn.has "win32" == 1 or vim.fn.has "win64" == 1) and {
+    "powershell",
+    "-NoProfile",
+    "-Command",
+    "Get-CimInstance Win32_Process | ForEach-Object { '{0} {1} {2} {3}' -f $_.ProcessId, $_.ParentProcessId, [math]::Round($_.WorkingSetSize / 1KB), $_.CommandLine }",
+  } or { "ps", "-eo", "pid=,ppid=,rss=,args=" }
   local timer = vim.uv.new_timer()
   timer:start(
     cfg.memory_check_s * 1000,
@@ -69,7 +76,7 @@ function M.setup()
         return
       end
       busy = true
-      vim.system({ "ps", "-eo", "pid=,ppid=,rss=,args=" }, { text = true }, function(res)
+      vim.system(ps_cmd, { text = true }, function(res)
         vim.schedule(function()
           busy = false
           if res.code ~= 0 then
