@@ -36,7 +36,8 @@ function M.search(root, regex, extra, cb)
       for line in (out.stdout or ""):gmatch "[^\r\n]+" do
         local path, n, text = line:match "^(.-):(%d+):(.*)$"
         if path then
-          hits[#hits + 1] = { path = path, line = tonumber(n), text = text }
+          -- normalized: nvim, vim.fs.root and ripgrep do not agree on the separators on Windows
+          hits[#hits + 1] = { path = vim.fs.normalize(path), line = tonumber(n), text = text }
         end
       end
       cb(hits)
@@ -141,7 +142,7 @@ function M.referenced_elsewhere(root, name, own_path, cb)
   }, { text = true }, function(out) -- stylua: ignore
     vim.schedule(function()
       for file in (out.stdout or ""):gmatch "[^\r\n]+" do
-        if file ~= own_path then
+        if vim.fs.normalize(file) ~= vim.fs.normalize(own_path) then
           return cb(true)
         end
       end
@@ -154,6 +155,7 @@ end
 ---@param root string
 ---@return string path relative to the project
 function M.rel(path, root)
+  path, root = vim.fs.normalize(path), vim.fs.normalize(root)
   return path:sub(1, #root + 1) == root .. "/" and path:sub(#root + 2) or path
 end
 
