@@ -109,6 +109,24 @@ local function previews()
   return out
 end
 
+--- The line of cargo's output worth showing: its error, else the first line with content
+---@param res { code: integer, stdout?: string, stderr?: string }
+---@return string?
+function M.error_line(res)
+  local out = (res.stderr or "") .. "\n" .. (res.stdout or "")
+  return out:match "error:[^\n]*" or out:match "[^\n%s][^\n]*"
+end
+
+--- Runs cargo (synchronously on purpose: `cargo new` takes a moment and never builds); the seam tests replace
+---@param argv string[]
+---@return { code: integer, stdout?: string, stderr?: string }
+function M.spawn(argv)
+  if vim.fn.executable(argv[1]) ~= 1 then
+    return { code = 127, stderr = argv[1] .. " is not installed" }
+  end
+  return vim.system(argv, { text = true }):wait()
+end
+
 --- Creates `target` (cargo new + the template's files) and opens it.
 ---@param template string
 ---@param target string?
@@ -120,11 +138,9 @@ function M.make(template, target)
     return log.warn("Rust: it already exists: " .. vim.fn.fnamemodify(target, ":~"))
   end
   vim.fn.mkdir(vim.fs.dirname(target), "p")
-  -- synchronous on purpose: cargo new takes a moment and never builds
-  local res = vim.system(M.cargo_args(template, target), { text = true }):wait()
+  local res = M.spawn(M.cargo_args(template, target))
   if res.code ~= 0 then
-    local why = vim.trim(((res.stderr or "") .. (res.stdout or "")):match "[^\n]*" or "")
-    return log.warn("Rust: cargo new failed: " .. why)
+    return log.warn("Rust: cargo new failed: " .. (M.error_line(res) or ("exit " .. res.code)))
   end
   local cargo = project.read(target .. "/Cargo.toml") or ""
   local v = {

@@ -224,6 +224,33 @@ if vim.fn.executable "cargo" == 1 then
 else
   print "skip: cargo is not installed (nothing scaffolded)"
 end
+-- ── cargo failures are reported, not thrown ──────────────────────────────
+local real_spawn = new.spawn
+new.spawn = function()
+  return {
+    code = 101,
+    stderr = "Creating binary (application) `my app` package\nerror: invalid character ` ` in package name: `my app`\n",
+  }
+end
+notes = {}
+local old3 = vim.fn.getcwd()
+new.make("bin", where .. "/bad-app")
+vim.cmd.cd(vim.fn.fnameescape(old3))
+ok("new: a cargo failure says the error, not the progress line", vim.iter(notes):any(function(m)
+  return m:find("invalid character", 1, true) ~= nil
+end))
+new.spawn = real_spawn
+eq(
+  "cargo error: the error line",
+  new.error_line {
+    code = 101,
+    stderr = "   Creating binary (application) `my app` package\nerror: invalid character ` ` in package name: `my app`\n",
+  },
+  "error: invalid character ` ` in package name: `my app`"
+)
+eq("cargo error: falls back to the first line", new.error_line { code = 101, stdout = "\nboom\n" }, "boom")
+eq("cargo error: nothing said", new.error_line { code = 2 }, nil)
+
 -- ── the GPUI template ──────────────────────────────────────────────────────
 local gpui = new.files("gpui", { name = "app", edition = "2024" })
 local by = {}
