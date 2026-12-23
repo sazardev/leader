@@ -60,6 +60,7 @@ run "Python import cleanup" "$ROOT/scripts/test-pyclean.sh"
 run "project documents kit" "$ROOT/scripts/test-kit.sh"
 run "agent skills" "$ROOT/scripts/test-skills.sh"
 run "release kit" "$ROOT/scripts/test-release.sh"
+run "release guards" sh "$ROOT/scripts/test-check-release.sh"
 run "desktop app" "$ROOT/scripts/test-app.sh"
 run "config loads cleanly" "$ROOT/scripts/test-startup.sh"
 run "cheatsheet up to date" "$ROOT/scripts/gen-cheatsheet.sh" --check

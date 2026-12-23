@@ -30,4 +30,8 @@ if git diff --cached --name-only | grep -qE '^(nvim/|README\.md|CHEATSHEET\.md|C
     echo "pre-commit: could not regenerate docs/docs/index.html (is nvim installed?)" >&2
   fi
 fi
+
+# versioning: what is wrong is shown, never blocks (the release commit comes AFTER the feature one,
+# so "unreleased changes" here would block the very commit that a release will include)
+sh "$ROOT/scripts/check-release.sh" --hook 2>&1 | grep -E '^  [!✘]' || true
 exit 0
