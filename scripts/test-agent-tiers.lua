@@ -106,7 +106,7 @@ eq("tier: an action resolves through its tier", {
   selection.current(actions.get "implement").tier,
   selection.current(actions.get "implement").model,
 }, { "main", "m-main" })
-eq("tier: an unset tier uses the light model of that backend", selection.model_for("fake", "helper").model, "fake-default")
+eq("tier: an unset tier falls back to the main model", selection.model_for("fake", "helper").model, "m-main")
 selection.set_effort("low", "docs")
 eq("tier: effort is per tier", { pick("docs").effort, pick("main").effort }, { "low", "high" })
 selection.set("fake2", "picked", "helper")
@@ -120,6 +120,19 @@ eq("tier: settings.agent.tiers reassigns an action", selection.tier_of(actions.g
 agent_settings.tiers.review = nil
 fake.light.backend = "not-installed"
 eq("tier: a backend that is gone falls back to the main one", pick("light").backend, "fake")
+fake.helper = { models = {} } -- nothing saved for it: the backend must come from the settings
+agent_settings.light_backend = "fake2"
+eq("tier: settings.light_backend is the backend of the auxiliary tiers", pick("helper").backend, "fake2")
+agent_settings.light_backend = nil
+-- a local-only setup: no light_model, the main model was the only one saved
+fake.main.models.ollama = "qwen-local"
+eq(
+  "tier: an auxiliary tier falls back to the main model when there is no light one",
+  selection.model_for("ollama", "helper").model,
+  "qwen-local"
+)
+fake.light.models.ollama = "qwen-light"
+eq("tier: the light tier's pick comes first", selection.model_for("ollama", "helper").model, "qwen-light")
 eq("tier: explain, docs and ask have their own tiers", vim.tbl_map(function(n)
   return selection.tier_of(actions.get(n))
 end, { "explain", "docs", "ask" }), { "explain", "docs", "ask" })

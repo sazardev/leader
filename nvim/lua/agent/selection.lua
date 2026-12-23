@@ -53,7 +53,8 @@ local function backend_name()
   return backends.first_available(settings.order)
 end
 
---- Backend of a tier: its own when it is still available, else the main one
+--- Backend of a tier: its own when it is still available, else the configured light backend for the
+--- auxiliary tiers, else the main one
 ---@param tier string
 ---@return string?
 local function tier_backend(tier)
@@ -61,11 +62,14 @@ local function tier_backend(tier)
   if own and backends.is_available(own) then
     return own
   end
+  if tier ~= "main" and settings.light_backend and backends.is_available(settings.light_backend) then
+    return settings.light_backend
+  end
   return backend_name()
 end
 
 --- Model of a tier on a backend: what was picked, else the configured one. Main uses `model`; the
---- light tier and every auxiliary one use the cheap `light_model`.
+--- light tier and every auxiliary one use the light model (its pick first), then the main one.
 ---@param tier string
 ---@param backend string
 ---@return string?
@@ -79,7 +83,11 @@ local function tier_model(tier, backend)
   if tier == "main" then
     return s.model or default
   end
-  return s.light_model or s.model or default
+  return state.tier("light").models[backend]
+    or s.light_model
+    or state.tier("main").models[backend]
+    or s.model
+    or default
 end
 
 --- The tier of an action: from the action itself, unless `settings.agent.tiers` reassigns it
