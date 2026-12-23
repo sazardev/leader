@@ -2,6 +2,34 @@
 
 All notable changes, newest first. Generated from the Conventional Commits since each tag (<leader>GRc).
 
+## [1.29.6] - 2026-12-23
+
+### Features
+
+- **gui:** one model entry per tier in the agent menu (c37e7ba)
+- **agent:** pick a model and effort per tier (b4228d6)
+- **rust:** a GPUI app template (9f4cb0c)
+- **agent:** offer the effort values a model supports (c8d1050)
+- **rust:** new project from a template, :RustNew (39d01c7)
+- **rust:** bacon and lefthook presets (cf46709)
+- **agent:** fixed model tiers with their own backend, model and effort (25aa2ba)
+- **agent:** one state entry per model tier (48a9e89)
+
+### Fixes
+
+- **agent:** keep the light backend and model as the auxiliary defaults (7e09b82)
+- **scripts:** the agent test fakes cover the whole state API (134843e)
+- **rust:** report cargo new failures instead of throwing (ca98fef)
+
+### Other changes
+
+- chore(merge): dependabot cargo updates (a832f13)
+- chore(merge): agent model tiers (500bb30)
+- docs(rust): finish the setup docs and the 1.29.5 notes (b260366)
+- docs(agent): the model tiers and their effort (0e3ba60)
+- docs(agent): model tiers design and plan (273f741)
+- chore(deps): bump the cargo group across 1 directory with 3 updates (cb0aac2)
+
 ## [1.29.5] - 2026-12-23
 
 ### Features
