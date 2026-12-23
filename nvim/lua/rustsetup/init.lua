@@ -57,6 +57,8 @@ M.TOPICS = {
     alts = { ".github/workflows/ci.yaml" },
   },
   { id = "editorconfig", key = "e", label = ".editorconfig", folder = "editorconfig", default = "rust", core = true },
+  { id = "bacon", key = "b", label = "bacon hot reload", folder = "bacon", default = "standard" },
+  { id = "hooks", key = "h", label = "git hooks (lefthook)", folder = "hooks", default = "lefthook" },
 }
 
 ---@param id string
@@ -143,6 +145,13 @@ local function hint(topic, root)
     log.info "Setup: cargo install cargo-deny, then `cargo deny check`"
   elseif topic.id == "docker" then
     log.info(("Setup: docker build -t %s ."):format(vars.collect(root).binary))
+  elseif topic.id == "bacon" and vim.fn.executable "bacon" ~= 1 then
+    log.info "Setup: bacon is not installed (cargo install bacon), then `bacon` in the project"
+  elseif topic.id == "hooks" then
+    log.info(
+      vim.fn.executable "lefthook" == 1 and "Setup: run `lefthook install` once to activate the hooks"
+        or "Setup: lefthook is not installed (cargo install lefthook or brew install lefthook), then `lefthook install`"
+    )
   end
 end
 

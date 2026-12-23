@@ -1,0 +1,9 @@
+# bacon: the Rust hot reloader (cargo install bacon), clippy first, tests on demand
+# target: bacon.toml
+default_job = "clippy"
+
+[jobs.clippy]
+command = ["cargo", "clippy", "--all-targets", "--color", "always"]
+
+[jobs.test]
+command = ["cargo", "test", "--color", "always"]

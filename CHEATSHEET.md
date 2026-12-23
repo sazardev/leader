@@ -897,6 +897,8 @@ _Where: `rust`_
 | `<leader>rSi` | setup .dockerignore |
 | `<leader>rSc` | setup GitHub Actions CI |
 | `<leader>rSe` | setup .editorconfig |
+| `<leader>rSb` | setup bacon hot reload |
+| `<leader>rSh` | setup git hooks (lefthook) |
 | `<leader>rSp` | setup several files |
 | `<leader>rSm` | setup Makefile |
 | `<leader>rSg` | setup gitignore |

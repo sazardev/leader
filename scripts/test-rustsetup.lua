@@ -109,6 +109,11 @@ end
 eq("parse: needs a target", presets.parse("x", "# desc\nbody\n"), nil)
 eq("parse: needs a description", presets.parse("x", "\n# target: a\nbody\n"), nil)
 eq("parse: variant name drops the extension only", presets.variants("docker")[1].name, "debian")
+local hooks = presets.variants "hooks"
+ok("hooks: a lefthook preset", hooks[1] ~= nil and (hooks[1].body or ""):find("cargo fmt --all -- --check", 1, true) ~= nil)
+ok("hooks: clippy before a commit", hooks[1] ~= nil and (hooks[1].body or ""):find("cargo clippy --all-targets -- -D warnings", 1, true) ~= nil)
+local bacon = presets.variants "bacon"
+ok("bacon: clippy is the default job", bacon[1] ~= nil and (bacon[1].body or ""):find('default_job = "clippy"', 1, true) ~= nil)
 
 -- ── writing ─────────────────────────────────────────────────────────────────
 for _, topic in ipairs(setup.TOPICS) do
@@ -184,7 +189,7 @@ for _, m in ipairs(rust.menu.maps) do
     setup_keys[#setup_keys + 1] = m[1]
   end
 end
-eq("menu: the setup keys", setup_keys, { "Sf", "St", "Sl", "Sy", "Sd", "Si", "Sc", "Se", "Sp", "Sm", "Sg" })
+eq("menu: the setup keys", setup_keys, { "Sf", "St", "Sl", "Sy", "Sd", "Si", "Sc", "Se", "Sb", "Sh", "Sp", "Sm", "Sg" })
 
 vim.fn.delete(base, "rf")
 print(fails == 0 and ("ALL OK (" .. total .. " checks)") or ("FAILURES: " .. fails .. " of " .. total))
