@@ -1196,6 +1196,26 @@ Preset `enter` plus the overrides from `plugins/editing/blink.lua`. `→` = trie
 
 Sections = first word of the `desc` (the live **Mappings** view groups the same way).
 
+### :help
+
+| Key | Mode | Action |
+|---|---|---|
+| `#` | x | V_#-default |
+| `&` | n | &-default |
+| `*` | x | V_star-default |
+| `<C-u>` | i | I_CTRL-U-default |
+| `<C-w>` | i | I_CTRL-W-default |
+| `@` | x | V_@-default |
+| `Q` | x | V_Q-default |
+| `Y` | n | Y-default |
+
+### Add
+
+| Key | Mode | Action |
+|---|---|---|
+| `[<Space>` | n | Empty line above cursor |
+| `]<Space>` | n | Empty line below cursor |
+
 ### Agent
 
 | Key | Mode | Action |
@@ -1308,6 +1328,9 @@ Sections = first word of the `desc` (the live **Mappings** view groups the same 
 | Key | Mode | Action |
 |---|---|---|
 | `<leader>/` | n,x | Comment |
+| `gc` | n,x | Comment |
+| `gc` | o | Textobject |
+| `gcc` | n | Comment line |
 
 ### Comments
 
@@ -1465,6 +1488,15 @@ Sections = first word of the `desc` (the live **Mappings** view groups the same 
 | `p` | n | Paste after ([y / ]y swap it) |
 | `u` | n | Undo (flashes what changed) |
 
+### Jump
+
+| Key | Mode | Action |
+|---|---|---|
+| `[D` | n | To the first diagnostic in the current buffer |
+| `[d` | n | To the previous diagnostic in the current buffer |
+| `]D` | n | To the last diagnostic in the current buffer |
+| `]d` | n | To the next diagnostic in the current buffer |
+
 ### LSP
 
 | Key | Mode | Action |
@@ -1513,6 +1545,12 @@ Sections = first word of the `desc` (the live **Mappings** view groups the same 
 |---|---|---|
 | `<C-n>` | n | Toggle window |
 | `<leader>e` | n | Focus window |
+
+### Opens
+
+| Key | Mode | Action |
+|---|---|---|
+| `gx` | n,x | Filepath or URI under cursor with the system handler (file explorer, web browser, …) |
 
 ### Panes
 
@@ -1563,6 +1601,17 @@ Sections = first word of the `desc` (the live **Mappings** view groups the same 
 | `<leader>Rr` | n | Pick task |
 | `<leader>Rs` | n | Stop task |
 
+### Select
+
+| Key | Mode | Action |
+|---|---|---|
+| `[N` | x | Previous sibling node |
+| `[n` | x | Previous node |
+| `]N` | x | Next sibling node |
+| `]n` | x | Next node |
+| `an` | x,o | Parent (outer) node |
+| `in` | x,o | Child (inner) node |
+
 ### Session
 
 | Key | Mode | Action |
@@ -1587,6 +1636,13 @@ Sections = first word of the `desc` (the live **Mappings** view groups the same 
 | `<leader>Sp` | n | Panel |
 | `<leader>St` | n | Toggle theme |
 | `<leader>Su` | n | Updates |
+
+### Show
+
+| Key | Mode | Action |
+|---|---|---|
+| `<C-w><C-d>` | n | Diagnostics under the cursor |
+| `<C-w>d` | n | Diagnostics under the cursor |
 
 ### Skills
 
