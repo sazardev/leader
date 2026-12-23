@@ -2,6 +2,25 @@
 
 All notable changes, newest first. Generated from the Conventional Commits since each tag (<leader>GRc).
 
+## [1.29.8] - 2026-12-23
+
+### Highlights
+
+- **Windows support**: the agent suite's seven Windows failures fixed at their cause (`fs_rename` replaces the history file on Windows; normalized paths for ripgrep hits in `discovery`, the DDD provider and aggregate wiring). CI gains a blocking `windows` job running `scripts/test-windows.sh` (the suites measured green there) and an informational `windows-mirror` job with the Linux hermetic list.
+
+### Fixes
+
+- **runs:** compact the history on Windows too (937afe4)
+- **discovery:** compare normalized paths from ripgrep (3851349)
+- **ddd:** match project paths on Windows (55b62b9)
+
+### Other changes
+
+- test(windows): the suites that pass on Windows (6d7b902)
+- ci(windows): a blocking Windows job and an informational mirror (2c6f249)
+- docs: the Windows suites and CI (3a17431)
+- docs(windows): design and plan (85a36f5)
+
 ## [1.29.7] - 2026-12-23
 
 ### Highlights
