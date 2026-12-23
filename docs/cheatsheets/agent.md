@@ -122,7 +122,7 @@ The bridge uses two process-local atomic JSON files under Neovim's cache, readab
 | `f` fix inline | the diagnostic (LSP, linter or agent finding) on the cursor line + optional hint | diff with the minimal change on **only those lines**; the surrounding code and the objects it points to (the variable's type, the signature of what is called) go along as read-only context; with no diagnostic on the line, it does nothing |
 | `F` fix block | all the diagnostics of the function (or selection) + optional hint | diff with the minimal change that leaves the block coherent (several diagnostics with the same cause are fixed together) |
 | `d` docs | function + optional focus | diff that only adds/updates the documentation comment; the model returns **only the comment** (`agent/docplace.lua` puts it above the function, or inside it for Python), so the code cannot change and the output is a few lines |
-| `t` convert | selection (or the paragraph under the cursor) holding a JSON sample, a SQL `CREATE TABLE` or a curl command, in a code file + optional root type name | diff that replaces it with ready code in the file's language: JSON → Go structs with `json` tags and nested types (TS interfaces, JSDoc typedefs in JavaScript, Python dataclasses, Rust serde structs, Dart classes with `fromJson`/`toJson`…), a table → a struct with `db` tags and pointers for nullable columns, curl → a function that sends the request with the standard client (secrets become parameters). What each source becomes is fixed per language (`agent/convert.lua`), so the prompt is explicit; light model, only `rules` as context. A one-word instruction names the root type (`Invoice`); in a non-code file it refuses (paste the JSON where the types should go). In Dart it follows `pubspec.yaml`: JSON → freezed classes (or `@JsonSerializable()`), a table → a drift `Table`; the import and `part` lines are added on accept (`convert_header.lua` on `proposal.accepted`, rules in `utils/dartheader.lua`) and a snake_case key left without `@JsonKey(name: …)` gets it by rule ([Dart / Flutter](dart-flutter.md#the-agent-with-dart)) |
+| `t` convert | selection (or the paragraph under the cursor) holding a JSON sample, a SQL `CREATE TABLE` or a curl command, in a code file + optional root type name | diff that replaces it with ready code in the file's language: JSON → Go structs with `json` tags and nested types (TS interfaces, JSDoc typedefs in JavaScript, Python dataclasses, Rust serde structs, Dart classes with `fromJson`/`toJson`…), a table → a struct with `db` tags and pointers for nullable columns, curl → a function that sends the request with the standard client (secrets become parameters). What each source becomes is fixed per language (`agent/convert.lua`), so the prompt is explicit; helper tier, only `rules` as context. A one-word instruction names the root type (`Invoice`); in a non-code file it refuses (paste the JSON where the types should go). In Dart it follows `pubspec.yaml`: JSON → freezed classes (or `@JsonSerializable()`), a table → a drift `Table`; the import and `part` lines are added on accept (`convert_header.lua` on `proposal.accepted`, rules in `utils/dartheader.lua`) and a snake_case key left without `@JsonKey(name: …)` gets it by rule ([Dart / Flutter](dart-flutter.md#the-agent-with-dart)) |
 | `n` next edit | the 30 lines around the cursor + what you just changed in this file | diff with the ONE edit that follows from your recent changes (the rename you are following through, the field added to one constructor and not the others); with nothing changed in the file it asks nothing ([Next edit](#next-edit-on-demand)) |
 | `R` refactor | your instruction (text field) | diff that applies exactly that instruction |
 | `g` handoff | your instruction | sends `file:range` + instruction to an agent already running in Herdr |
@@ -253,7 +253,7 @@ spinner shows the model that is running.
   model** supports (`opencode debug config` for OpenCode, the static list for Claude); "default" leaves the model's own.
   Everything is remembered.
 - Change which tier an action uses: `agent = { tiers = { review = "light", docs = "main" } }` in `local.lua`.
-- A tier with no backend of its own uses the main backend; a tier with no model of its own uses the light model.
+- A tier with no backend of its own uses `light_backend` (when configured) or the main backend; a tier with no model of its own uses the light tier's pick, then `light_model`, then the main model.
   `agent.claude.light_model` / `agent.opencode.light_model` set that default. In OpenCode it is
   `opencode-go/deepseek-v4.1-flash` (ids depend on your provider: pick another in `<leader>am`).
 
@@ -319,9 +319,10 @@ vLLM...) and to any other agent CLI (Hermes Agent, Gemini CLI, Codex, Aider). A 
 
 Example: `scripts/agent-setup.sh --start --pull qwen2.5-coder:3b --auto`.
 
-**The best of each tier**: the main one stays on Claude and local models cover the **light** tier (`docs`, `explain`):
-`light_backend` (in `<leader>am` → Light model, or `agent.light_backend`) keeps those actions on a free local model without
-moving `implement`/`fix`/`review`. With no cloud CLI at all, the local one becomes the main one too.
+**The best of each tier**: the main one stays on Claude and local models cover the cheap tiers (Fast and the auxiliary
+ones): `agent.light_backend` is their backend when they have none of their own (or set it per tier in `<leader>am`), so
+those actions run on a free local model without moving `implement`/`fix`/`review`. With no cloud CLI at all, the local
+one becomes the main one too.
 
 **Backends** (all use `curl`, no dependencies):
 
@@ -355,7 +356,7 @@ The flags in the Hermes Agent example are **not verified** (the CLI was not inst
 
 - A small local model fails more often with the structured format (code block, `L<n>|sev|msg`): use it for `docs`/`explain`
   and, if you want more, move up to a 14b+ code model. `Esc` rejects malformed output as usual.
-- Without a GPU the model runs on CPU: fine for the light tier; the report says whether what is loaded is on GPU, GPU+CPU or CPU.
+- Without a GPU the model runs on CPU: fine for the cheap tiers; the report says whether what is loaded is on GPU, GPU+CPU or CPU.
 - WSL2: to reach the Windows Ollama, set `OLLAMA_HOST=0.0.0.0` there. In Docker with NVIDIA:
   `docker run -d --gpus all -p 11434:11434 -v ollama:/root/.ollama ollama/ollama`.
 - The setup (and the terminal report) stores the servers it finds in `agent.json` (`endpoints`).
@@ -640,7 +641,7 @@ An `.agent.md` at the root (or further up) is added to ALL prompts: style, prefe
 
 ## Next edit (on demand)
 
-Not autocomplete and not ghost text: **one key press** (`<leader>an`) asks the **light** model (a small local one through `light_backend` is
+Not autocomplete and not ghost text: **one key press** (`<leader>an`) asks the **Helper** tier (a small local model is
 enough) for the edit you are about to make. What it sees: the lines around the cursor (`settings.agent.next_edit.window`, 30 each side) and
 `<edits>`, your latest changes in this file as `-`/`+` hunks, oldest first.
 
