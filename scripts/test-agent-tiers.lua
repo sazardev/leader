@@ -126,5 +126,54 @@ end, { "explain", "docs", "ask" }), { "explain", "docs", "ask" })
 agent_settings.order = real_order
 package.loaded["agent.state"], package.loaded["agent.selection"] = real_state, real_selection
 
+-- chooser: one row per tier; after the model, the effort list of that model
+do
+  local real = {
+    state = package.loaded["agent.state"],
+    selection = package.loaded["agent.selection"],
+    chooser = package.loaded["agent.chooser"],
+    select = package.loaded["agent.ui.select"],
+  }
+  package.loaded["agent.state"] = {
+    get = function()
+      return nil
+    end,
+    set = function() end,
+    tier = function(name)
+      return name == "main" and { backend = "fake", models = { fake = "m-main" } } or { models = {} }
+    end,
+    set_tier_backend = function() end,
+    set_tier_model = function() end,
+    set_tier_effort = function() end,
+  }
+  package.loaded["agent.selection"], package.loaded["agent.chooser"] = nil, nil
+  local backends_mod = require "agent.backends"
+  backends_mod.register("fake", { name = "fake", label = "Fake", available = function()
+    return true
+  end, default_model = "fake-default", efforts = { "low", "high" }, models = function(cb)
+    cb { { id = "m-main" } }
+  end })
+  local real_available = backends_mod.available
+  backends_mod.available = function()
+    return { backends_mod.get "fake" }
+  end
+  local calls = {}
+  package.loaded["agent.ui.select"] = {
+    pick = function(items, opts, on_choice)
+      calls[#calls + 1] = { items = items, title = opts.title }
+      on_choice(items[1])
+    end,
+  }
+  local chooser = require "agent.chooser"
+  chooser.menu()
+  eq("chooser: a row per tier plus Setup", #calls[1].items, #require("agent.selection").TIERS + 1)
+  eq("chooser: the first row is the Code tier", calls[1].items[1].label:find("Code", 1, true), 1)
+  eq("chooser: after the model, its effort list", calls[3] ~= nil and calls[3].title:find("effort", 1, true) ~= nil, true)
+  backends_mod.available = real_available
+  package.loaded["agent.ui.select"] = real.select
+  package.loaded["agent.state"], package.loaded["agent.selection"], package.loaded["agent.chooser"] =
+    real.state, real.selection, real.chooser
+end
+
 print(fails == 0 and "ALL OK" or ("FAILURES: " .. fails))
 vim.cmd(fails == 0 and "qa!" or "cquit 1")

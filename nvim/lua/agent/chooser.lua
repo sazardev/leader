@@ -1,7 +1,8 @@
 -- ── Pick backend, model and effort ───────────────────────────────────────────
 -- A single fuzzy list with ALL the models of all installed backends
 -- ("Claude haiku", "OpenCode opencode-go/qwen3.8-flash"...): picking one also switches
--- the backend. It is remembered across sessions (agent/state).
+-- the backend. One entry per tier (selection.TIERS): main, light, explain, docs, ask, helper,
+-- each with its own model and effort. It is remembered across sessions (agent/state).
 local backends = require "agent.backends"
 local log = require "utils.log"
 local select = require "agent.ui.select"
@@ -15,7 +16,7 @@ function M.none()
   require("agent.setup").open()
 end
 
----@param tier "main"|"light"? which model is being picked (default: the main one)
+---@param tier string? which tier (default: the main one)
 function M.model(tier)
   tier = tier or "main"
   local available = backends.available()
@@ -23,7 +24,7 @@ function M.model(tier)
     return M.none()
   end
 
-  local current = selection.current(tier == "light" and { name = "", tier = "light" } or nil)
+  local current = selection.current { name = "", tier = tier }
   local groups, pending, shown = {}, #available, false
 
   -- opencode takes a while to list its models the first time: warn if it makes you wait
@@ -52,10 +53,12 @@ function M.model(tier)
         end
         select.pick(
           items,
-          { title = tier == "light" and "Agent · light model (docs, explain)" or "Agent · backend and model" },
+          { title = ("Agent · %s model"):format(selection.tier_def(tier).label) },
           function(choice)
             selection.set(choice.backend, choice.model, tier)
             log.info(("Agent: %s model %s"):format(tier, choice.backend .. "/" .. choice.model))
+            -- the effort belongs to the model: right after choosing it
+            M.effort(tier)
           end
         )
       end
@@ -63,52 +66,45 @@ function M.model(tier)
   end
 end
 
-function M.effort()
-  local current = selection.current()
+---@param tier string? which tier (default: the main one)
+function M.effort(tier)
+  tier = tier or "main"
+  local current = selection.current { name = "", tier = tier }
   if not current then
     return M.none()
   end
   local backend = backends.get(current.backend)
-  if not backend.efforts then
+  local list = (backend.efforts_for and backend.efforts_for(current.model)) or backend.efforts
+  if not list then
     return log.info(("Agent: %s has no effort levels"):format(backend.label))
   end
 
   local items = { { label = "default (the model's own)", value = nil, current = current.effort == nil } }
-  for _, level in ipairs(backend.efforts) do
+  for _, level in ipairs(list) do
     items[#items + 1] = { label = level, value = level, current = current.effort == level }
   end
   select.pick(items, { title = "Agent · effort (" .. backend.label .. ")" }, function(choice)
-    selection.set_effort(choice.value)
-    log.info("Agent: effort " .. (choice.value or "default"))
+    selection.set_effort(choice.value, tier)
+    log.info(("Agent: %s effort %s"):format(tier, choice.value or "default"))
   end)
 end
 
---- A single entry point for what rarely changes: main model, light model and effort
+--- A single entry point for what rarely changes: one row per tier, then setup
 function M.menu()
-  local sel = selection.current()
-  if not sel then
+  if not selection.current() then
     return M.none()
   end
-  local light = selection.current { name = "", tier = "light" }
-  local items = {
-    {
-      label = ("Main model    %s"):format(selection.label(sel)),
+  local items = {}
+  for _, t in ipairs(selection.TIERS) do
+    items[#items + 1] = {
+      label = ("%-8s %s"):format(t.label, selection.summary(t.id)),
       run = function()
-        M.model "main"
+        M.model(t.id)
       end,
-    },
-    {
-      label = ("Light model   %s"):format(selection.label(light)),
-      run = function()
-        M.model "light"
-      end,
-    },
-  }
-  if backends.get(sel.backend).efforts then
-    items[#items + 1] = { label = ("Effort        %s"):format(sel.effort or "default"), run = M.effort }
+    }
   end
-  items[#items + 1] = { label = "Setup         backends, local models…", run = require("agent.setup").open }
-  select.pick(items, { title = "Agent · settings" }, function(choice)
+  items[#items + 1] = { label = "Setup   backends, local models…", run = require("agent.setup").open }
+  select.pick(items, { title = "Agent · models and effort" }, function(choice)
     choice.run()
   end)
 end
