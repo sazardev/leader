@@ -309,6 +309,57 @@ do
   eq("opencode http: no session ready → cold path", require("agent.backends.opencode_server").post {}, nil)
 end
 
+-- opencode: the effort values come from `opencode debug config` (per model), not from a guess.
+-- Before the models test: `all_models` prefetches the catalogue, and a real run there would cache the real data
+do
+  local real_system = vim.system
+  local asked = 0
+  vim.system = function(cmd, opts, on_exit)
+    if cmd[1] == "opencode" and cmd[2] == "debug" then
+      asked = asked + 1
+      on_exit {
+        code = 0,
+        stdout = vim.json.encode {
+          {
+            type = "document",
+            info = {
+              providers = {
+                ["opencode-go"] = {
+                  models = {
+                    ["deepseek-v4.1-flash"] = {
+                      capabilities = { reasoning = { supported = true, effort = { "low", "high", "max" } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }
+      return { kill = function() end }
+    end
+    return real_system(cmd, opts, on_exit)
+  end
+  oc.efforts_for "opencode-go/deepseek-v4.1-flash"
+  vim.wait(2000, function()
+    return oc.efforts_for("opencode-go/deepseek-v4.1-flash") ~= nil
+  end)
+  local got = oc.efforts_for "opencode-go/deepseek-v4.1-flash"
+  vim.system = real_system
+  eq("opencode efforts: the model's own variants, asked once", {
+    got,
+    asked,
+    oc.efforts_for "x/y",
+  }, { { "low", "high", "max" }, 1, nil })
+  eq("opencode efforts: a static fallback while the catalogue is unknown", oc.efforts, {
+    "low",
+    "medium",
+    "high",
+    "max",
+  })
+  eq("opencode efforts: garbage from the CLI is no model at all", oc.effort_map "not json", {})
+end
+
 -- the model picker lists EVERY model the CLI has, the curated shortlist first (the shortlist used to hide the rest)
 do
   local real_system = vim.system

@@ -77,11 +77,63 @@ end
 ---@type table[]?
 local cached
 
+M.efforts = { "low", "medium", "high", "max" } -- until the catalogue answers (see efforts_for)
+
+local efforts_by_model ---@type table<string, string[]>?
+local efforts_pending = false
+
+--- `opencode debug config` output (JSON text) → model id → effort values. {} when it is not readable.
+---@param text string?
+---@return table<string, string[]>
+function M.effort_map(text)
+  local map = {}
+  local ok, docs = pcall(vim.json.decode, text or "")
+  if not (ok and type(docs) == "table") then
+    return map
+  end
+  for _, doc in ipairs(docs) do
+    local providers = (doc.info or {}).providers
+    for pname, p in pairs(type(providers) == "table" and providers or {}) do
+      for mname, m in pairs(type(p.models) == "table" and p.models or {}) do
+        local values = ((m.capabilities or {}).reasoning or {}).effort
+        if type(values) == "table" and #values > 0 then
+          map[pname .. "/" .. mname] = values
+        end
+      end
+    end
+  end
+  return map
+end
+
+-- `opencode debug config` (~0.8 s) lists, per provider model, capabilities.reasoning.effort:
+-- the variants that model accepts (`#low`, `#max`…). Fetched once with the model list, never awaited.
+local function fetch_efforts()
+  if efforts_by_model or efforts_pending then
+    return
+  end
+  efforts_pending = true
+  vim.system({ "opencode", "debug", "config" }, { text = true, stdin = "", timeout = 10000 }, function(out)
+    vim.schedule(function()
+      efforts_pending = false
+      efforts_by_model = M.effort_map(out.stdout)
+    end)
+  end)
+end
+
+--- Variants a model accepts, from the catalogue; nil while unknown or for a model without any
+---@param model string?
+---@return string[]?
+function M.efforts_for(model)
+  fetch_efforts()
+  return model and efforts_by_model and efforts_by_model[model] or nil
+end
+
 ---@param cb fun(models: table[])
 local function all_models(cb)
   if cached then
     return cb(cached)
   end
+  fetch_efforts()
   -- `stdin` must be closed: without `</dev/null` the CLI never exits (it waits on stdin);
   -- `timeout` guarantees an answer even when its managed service is stuck
   vim.system({ "opencode", "models" }, { text = true, stdin = "", timeout = 6000 }, function(out)
