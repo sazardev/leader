@@ -2,6 +2,21 @@
 
 All notable changes, newest first. Generated from the Conventional Commits since each tag (<leader>GRc).
 
+## [1.29.7] - 2026-12-23
+
+### Highlights
+
+- **Versioning guards**: `scripts/check-release.sh` (run by `scripts/test.sh` and CI) fails when `VERSION`, the two crates, `app/Cargo.lock` or the CHANGELOG disagree, and when a `feat`/`fix` is left after the last release commit. The pre-commit hook shows what is out of step without blocking.
+
+### Features
+
+- **scripts:** versioning guards for releases and docs (734335f)
+
+### Other changes
+
+- docs: the model tiers in the README, the agent page and the site (cd2ea1f)
+- docs(agent): the tiers ADR and a readable 1.29.6 changelog (aba23b9)
+
 ## [1.29.6] - 2026-12-23
 
 ### Highlights
