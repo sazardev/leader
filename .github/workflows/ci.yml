@@ -32,6 +32,59 @@ jobs:
       - name: Versioning is up to date (VERSION, crates, lock, CHANGELOG, releases)
         run: sh ./scripts/check-release.sh
 
+  windows:
+    name: Windows (the suites that pass there)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Neovim
+        run: choco install neovim --no-progress -y
+      - name: Link the config
+        shell: pwsh
+        run: |
+          New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\nvim" -Target "$PWD\nvim"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.LOCALAPPDATA }}\nvim-data
+          key: nvim-data-${{ runner.os }}-${{ hashFiles('nvim/lazy-lock.json') }}
+      - name: Plugins
+        shell: bash
+        run: nvim --headless "+Lazy! restore" +qa
+      - name: Suites
+        shell: bash
+        run: sh scripts/test-windows.sh
+      - name: Generated docs and cheatsheet
+        shell: bash
+        run: sh scripts/gen-cheatsheet.sh --check
+
+  windows-mirror:
+    name: Windows mirror (informational)
+    runs-on: windows-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - name: Neovim
+        run: choco install neovim --no-progress -y
+      - name: Link the config
+        shell: pwsh
+        run: |
+          New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\nvim" -Target "$PWD\nvim"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ env.LOCALAPPDATA }}\nvim-data
+          key: nvim-data-${{ runner.os }}-${{ hashFiles('nvim/lazy-lock.json') }}
+      - name: Plugins
+        shell: bash
+        run: nvim --headless "+Lazy! restore" +qa
+      - name: The Linux hermetic list
+        shell: bash
+        run: |
+          for suite in session prefs release panes terminal escape chat-pure flat bigfile history; do
+            echo "::group::$suite"
+            "./scripts/test-$suite.sh" || echo "::warning::$suite fails on Windows"
+            echo "::endgroup::"
+          done
+
   tests:
     name: Hermetic config suites
     runs-on: ubuntu-latest
