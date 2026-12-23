@@ -12,7 +12,7 @@ path = "src/main.rs"
 [dependencies]
 leader-nvim = { path = "../leader-nvim" }
 rmpv = "1"
-wgpu = "30"
+wgpu = "31"
 winit = "0.30"
 cosmic-text = "0.19"
 bytemuck = { version = "1", features = ["derive"] }
