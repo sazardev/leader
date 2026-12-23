@@ -2,6 +2,31 @@
 
 All notable changes, newest first. Generated from the Conventional Commits since each tag (<leader>GRc).
 
+## [1.29.4] - 2026-12-23
+
+### Features
+
+- **typescript:** register eslint for plain html templates (c387ba0)
+- **git:** Settings toggle for current-line blame (86d5a7a)
+- **git:** show minimal author and date blame on the current line (d3d0466)
+- **typescript:** add Angular language server for templates (2974886)
+- **theme:** inherit the Herdr App palette when inside it (d57f19d)
+
+### Fixes
+
+- **agent:** send the opencode prompt via stdin (ea2589e)
+- **git:** blame at end of line instead of fixed column 80 (eadb9c5)
+- **scripts:** gen-cheatsheet must not hang on Windows (bd33f5e)
+- **lsp:** list processes with PowerShell in memguard on Windows (e145250)
+- **treesitter:** heal parsers installed without their queries (490ecbd)
+- **lua:** drop underscore separators from numeric literals (08274ca)
+
+### Other changes
+
+- chore(deps): sync the plugin lockfile (1d1eb37)
+- chore(deps): update plugins in the lockfile (a1431fb)
+- chore(packaging): point the Arch packages at v1.29.3 (140c7ae)
+
 ## [1.29.3] - 2026-11-28
 
 ### Features
@@ -948,4 +973,3 @@ All notable changes, newest first. Generated from the Conventional Commits since
 - update config files and README (7c45f1e)
 - update config files (b4dba20)
 - Initial commit (68e950e)
-
