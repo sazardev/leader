@@ -176,13 +176,35 @@ vim.fn.system {
 
 -- fake backend + in-memory state + inline input without a window
 local agent_state = require "agent.state"
-local real_get, real_set = agent_state.get, agent_state.set
-local store = { backend = "fakeagent" }
+local real = {}
+for _, name in ipairs { "get", "set", "tier", "set_tier_backend", "set_tier_model", "set_tier_effort" } do
+  real[name] = agent_state[name]
+end
+local store = { tiers = { main = { backend = "fakeagent" } } }
 agent_state.get = function(k)
   return store[k]
 end
 agent_state.set = function(k, v)
   store[k] = v
+end
+agent_state.tier = function(name)
+  local t = store.tiers[name] or {}
+  return { backend = t.backend, models = t.models or {}, effort = t.effort }
+end
+local function tier_entry(name)
+  store.tiers[name] = store.tiers[name] or {}
+  return store.tiers[name]
+end
+agent_state.set_tier_backend = function(name, backend)
+  tier_entry(name).backend = backend
+end
+agent_state.set_tier_model = function(name, backend, model)
+  local t = tier_entry(name)
+  t.models = t.models or {}
+  t.models[backend] = model
+end
+agent_state.set_tier_effort = function(name, effort)
+  tier_entry(name).effort = effort
 end
 require("agent.runs.store").use(vim.fn.tempname() .. ".jsonl")
 require("agent.cache").use(vim.fn.tempname() .. ".json")
@@ -571,7 +593,9 @@ at(14)
 require("agent.lenses").run "concurrency"
 eq("gate: a lens that does not apply does not call the model", FAKE.calls, calls)
 
-agent_state.get, agent_state.set = real_get, real_set
+for name, fn in pairs(real) do
+  agent_state[name] = fn
+end
 require("agent.runs.store").use(nil)
 require("agent.persist").use(nil)
 vim.cmd.cd "/"
