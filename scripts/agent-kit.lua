@@ -58,18 +58,46 @@ function K.no_lsp()
   end
 end
 
---- Fake agent backend + in-memory state. `FAKE.text` is what the "model" answers (a string, or a function of the request).
----@return { text: string|fun(req: table): string, calls: integer, req: table?, notes: string[], asked: table[], answer: string }
-function K.fake()
-  K.no_lsp()
+--- In-memory agent state over `store` (the shape of agent.json: `tiers.<name> = { backend, models, effort }`
+--- plus the plain keys): every function `selection` reads, so a suite never touches your real file.
+---@param store table
+---@return table store
+function K.fake_state(store)
   local state = require "agent.state"
-  local store = { backend = "fakeagent" }
+  store.tiers = store.tiers or {}
   state.get = function(k)
     return store[k]
   end
   state.set = function(k, v)
     store[k] = v
   end
+  state.tier = function(name)
+    local t = store.tiers[name] or {}
+    return { backend = t.backend, models = t.models or {}, effort = t.effort }
+  end
+  local function entry(name)
+    store.tiers[name] = store.tiers[name] or {}
+    return store.tiers[name]
+  end
+  state.set_tier_backend = function(name, backend)
+    entry(name).backend = backend
+  end
+  state.set_tier_model = function(name, backend, model)
+    local t = entry(name)
+    t.models = t.models or {}
+    t.models[backend] = model
+  end
+  state.set_tier_effort = function(name, effort)
+    entry(name).effort = effort
+  end
+  return store
+end
+
+--- Fake agent backend + in-memory state. `FAKE.text` is what the "model" answers (a string, or a function of the request).
+---@return { text: string|fun(req: table): string, calls: integer, req: table?, notes: string[], asked: table[], answer: string }
+function K.fake()
+  K.no_lsp()
+  K.fake_state { tiers = { main = { backend = "fakeagent" } } }
   require("agent.runs.store").use(vim.fn.tempname() .. ".jsonl")
   require("agent.cache").use(vim.fn.tempname() .. ".json") -- never the real answers: a hit would hide the call a test counts
   require("agent.persist").use(vim.fn.tempname() .. ".json")

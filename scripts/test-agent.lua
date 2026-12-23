@@ -309,6 +309,57 @@ do
   eq("opencode http: no session ready → cold path", require("agent.backends.opencode_server").post {}, nil)
 end
 
+-- opencode: the effort values come from `opencode debug config` (per model), not from a guess.
+-- Before the models test: `all_models` prefetches the catalogue, and a real run there would cache the real data
+do
+  local real_system = vim.system
+  local asked = 0
+  vim.system = function(cmd, opts, on_exit)
+    if cmd[1] == "opencode" and cmd[2] == "debug" then
+      asked = asked + 1
+      on_exit {
+        code = 0,
+        stdout = vim.json.encode {
+          {
+            type = "document",
+            info = {
+              providers = {
+                ["opencode-go"] = {
+                  models = {
+                    ["deepseek-v4.1-flash"] = {
+                      capabilities = { reasoning = { supported = true, effort = { "low", "high", "max" } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      }
+      return { kill = function() end }
+    end
+    return real_system(cmd, opts, on_exit)
+  end
+  oc.efforts_for "opencode-go/deepseek-v4.1-flash"
+  vim.wait(2000, function()
+    return oc.efforts_for("opencode-go/deepseek-v4.1-flash") ~= nil
+  end)
+  local got = oc.efforts_for "opencode-go/deepseek-v4.1-flash"
+  vim.system = real_system
+  eq("opencode efforts: the model's own variants, asked once", {
+    got,
+    asked,
+    oc.efforts_for "x/y",
+  }, { { "low", "high", "max" }, 1, nil })
+  eq("opencode efforts: a static fallback while the catalogue is unknown", oc.efforts, {
+    "low",
+    "medium",
+    "high",
+    "max",
+  })
+  eq("opencode efforts: garbage from the CLI is no model at all", oc.effort_map "not json", {})
+end
+
 -- the model picker lists EVERY model the CLI has, the curated shortlist first (the shortlist used to hide the rest)
 do
   local real_system = vim.system
@@ -352,46 +403,8 @@ eq(
   "no code under the cursor"
 )
 
--- models per tier. Hermetic: with an empty state, not with the model you chose in <leader>am
-local real_state_mod, real_selection = package.loaded["agent.state"], package.loaded["agent.selection"]
-package.loaded["agent.state"] = {
-  get = function()
-    return nil
-  end,
-  set = function() end,
-}
-package.loaded["agent.selection"] = nil
-local selection = require "agent.selection"
-local actions = require "agent.actions"
-if require("agent.backends").is_available "claude" and selection.current().backend == "claude" then
-  local docs, implement = actions.get "docs", actions.get "implement"
-  eq("tier: docs runs on the light model", selection.current(docs).model, "haiku")
-  eq(
-    "tier: implement runs on the main one",
-    selection.current(implement).model,
-    require("core.settings").agent.claude.model
-  )
-  eq("tier: the light one does not inherit the effort", selection.current(docs).effort, nil)
-  local settings = require("core.settings").agent
-  settings.tiers.review = "light"
-  eq("tier: settings.agent.tiers reassigns an action", selection.tier_of(actions.get "review"), "light")
-  settings.tiers.review = nil
-end
-eq(
-  "tier: explain and docs are light by default",
-  { selection.tier_of(actions.get "explain"), selection.tier_of(actions.get "docs") },
-  { "light", "light" }
-)
-eq(
-  "tier: implement/fix/refactor/review/ask are main",
-  vim.tbl_map(function(n)
-    return selection.tier_of(actions.get(n))
-  end, { "implement", "fix", "refactor", "review", "ask" }),
-  { "main", "main", "main", "main", "main" }
-)
-package.loaded["agent.state"], package.loaded["agent.selection"] = real_state_mod, real_selection
-
 -- the user's instruction only enters the optional variants; in the ones that already ask for text it goes in their `task`
+local actions = require "agent.actions"
 local prompt = require "agent.prompt"
 local tgt = {
   buf = 0,

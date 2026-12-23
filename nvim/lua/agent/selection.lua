@@ -1,21 +1,49 @@
 -- ── Which backend and model are used ─────────────────────────────────────────
 -- Priority: what was picked with <leader>am (state) > settings.agent > autodetection.
 -- The backends know nothing about this: they receive the already-resolved model in the request.
+-- Six fixed tiers, each with its own backend, model and effort; `settings.agent.tiers` maps any
+-- action to one of them.
 local settings = require("core.settings").agent
 local backends = require "agent.backends"
 local state = require "agent.state"
 
 local M = {}
 
+---@class AgentTier
+---@field id string
+---@field label string
+---@field hint string
+
+--- The fixed tiers, in the order the pickers show them
+---@type AgentTier[]
+M.TIERS = {
+  { id = "main", label = "Code", hint = "actions that change code (the default)" },
+  { id = "light", label = "Fast", hint = "short, cheap answers with no better fit" },
+  { id = "explain", label = "Explain", hint = "explain" },
+  { id = "docs", label = "Docs", hint = "documentation and comments" },
+  { id = "ask", label = "Ask", hint = "questions about the code" },
+  { id = "helper", label = "Helper", hint = "mechanical generation (tests, next edit, convert)" },
+}
+
+---@param id string
+---@return AgentTier?
+function M.tier_def(id)
+  for _, t in ipairs(M.TIERS) do
+    if t.id == id then
+      return t
+    end
+  end
+end
+
 ---@class AgentSelection
 ---@field backend string
 ---@field model string?
 ---@field effort string?
----@field tier "main"|"light"?
+---@field tier string?
 
 ---@return string?
 local function backend_name()
-  local wanted = state.get "backend"
+  local wanted = state.tier("main").backend
   if wanted and backends.is_available(wanted) then
     return wanted
   end
@@ -25,35 +53,46 @@ local function backend_name()
   return backends.first_available(settings.order)
 end
 
----@param name string
+--- Backend of a tier: its own when it is still available, else the configured light backend for the
+--- auxiliary tiers, else the main one
+---@param tier string
 ---@return string?
-local function main_model(name)
-  return (state.get "models" or {})[name] or (settings[name] or {}).model or backends.get(name).default_model
-end
-
---- Light model of the backend; if none is defined, the main one (an id is never invented)
---- Backend of the light actions: the one chosen for them (`light_backend`, in the state or in settings) if it is
---- available; otherwise the same as the main one. That way docs/explain can run on a free local model
---- while implement/fix stay on Claude.
----@param main string
----@return string
-local function light_backend(main)
-  local wanted = state.get "light_backend" or settings.light_backend
-  if wanted and wanted ~= main and backends.is_available(wanted) then
-    return wanted
+local function tier_backend(tier)
+  local own = state.tier(tier).backend
+  if own and backends.is_available(own) then
+    return own
   end
-  return main
+  if tier ~= "main" and settings.light_backend and backends.is_available(settings.light_backend) then
+    return settings.light_backend
+  end
+  return backend_name()
 end
 
----@param name string
+--- Model of a tier on a backend: what was picked, else the configured one. Main uses `model`; the
+--- light tier and every auxiliary one use the light model (its pick first), then the main one.
+---@param tier string
+---@param backend string
 ---@return string?
-local function light_model(name)
-  return (state.get "light_models" or {})[name] or (settings[name] or {}).light_model or main_model(name)
+local function tier_model(tier, backend)
+  local own = state.tier(tier).models[backend]
+  if own then
+    return own
+  end
+  local s = settings[backend] or {}
+  local default = backends.get(backend).default_model
+  if tier == "main" then
+    return s.model or default
+  end
+  return state.tier("light").models[backend]
+    or s.light_model
+    or state.tier("main").models[backend]
+    or s.model
+    or default
 end
 
---- "main" or "light": from the action, unless `settings.agent.tiers` reassigns it
+--- The tier of an action: from the action itself, unless `settings.agent.tiers` reassigns it
 ---@param action table?
----@return "main"|"light"
+---@return string
 function M.tier_of(action)
   if not action then
     return "main"
@@ -61,47 +100,43 @@ function M.tier_of(action)
   return settings.tiers[action.name] or action.tier or "main"
 end
 
---- Selection for an action: its tier decides the model. Light actions do not inherit the
---- effort you set either: they are the cheap ones, they must not turn expensive because of a setting meant for others.
+--- Selection for an action: its tier decides backend, model and effort.
+--- Auxiliary tiers do not inherit the main one's effort: each has its own.
 ---@param action table?
 ---@return AgentSelection?
 function M.current(action)
-  local name = backend_name()
-  if not name then
+  local tier = M.tier_of(action)
+  local backend = tier_backend(tier)
+  if not backend then
     return nil
   end
-  local light = M.tier_of(action) == "light"
-  if light then
-    name = light_backend(name)
-  end
-  return {
-    backend = name,
-    model = light and light_model(name) or main_model(name),
-    effort = (not light) and state.get "effort" or nil,
-    tier = light and "light" or "main",
-  }
-end
-
---- Selection for a specific backend's main/light model (the model the user chose for that backend, else its default),
---- without checking that the backend is installed (pure enough to test).
----@param backend string
----@param tier "main"|"light"?
----@return AgentSelection
-function M.model_for(backend, tier)
-  tier = tier or "main"
-  local light = tier == "light"
   return {
     backend = backend,
-    model = light and light_model(backend) or main_model(backend),
-    effort = (not light) and state.get "effort" or nil,
+    model = tier_model(tier, backend),
+    effort = state.tier(tier).effort,
     tier = tier,
   }
 end
 
---- Selection for a specific backend's main/light model. nil when the backend is not installed: the caller keeps the
---- main selection.
+--- Selection for a specific backend's tier model (the model the user chose for that backend, else its
+--- default), without checking that the backend is installed (pure enough to test).
 ---@param backend string
----@param tier "main"|"light"?
+---@param tier string?
+---@return AgentSelection
+function M.model_for(backend, tier)
+  tier = tier or "main"
+  return {
+    backend = backend,
+    model = tier_model(tier, backend),
+    effort = state.tier(tier).effort,
+    tier = tier,
+  }
+end
+
+--- Selection for a specific backend's tier model. nil when the backend is not installed: the caller
+--- keeps the main selection.
+---@param backend string
+---@param tier string?
 ---@return AgentSelection?
 function M.for_backend(backend, tier)
   if not backends.is_available(backend) then
@@ -116,21 +151,31 @@ function M.label(sel)
   return sel.backend .. "/" .. (sel.model or "default")
 end
 
----@param backend string
----@param model string
----@param tier "main"|"light"? default "main"
-function M.set(backend, model, tier)
-  local key = tier == "light" and "light_models" or "models"
-  local models = state.get(key) or {}
-  models[backend] = model
-  state.set(key, models)
-  -- picking the light model does NOT change the main backend: it sets the backend of the light actions
-  state.set(tier == "light" and "light_backend" or "backend", backend)
+--- "backend/model · effort" of a tier, for the menus
+---@param tier string
+---@return string
+function M.summary(tier)
+  local sel = M.current { name = "", tier = tier }
+  if not sel then
+    return "none"
+  end
+  return M.label(sel) .. (sel.effort and (" · " .. sel.effort) or "")
 end
 
----@param effort string? nil = the model's default value
-function M.set_effort(effort)
-  state.set("effort", effort)
+---@param backend string
+---@param model string
+---@param tier string? default "main"
+function M.set(backend, model, tier)
+  tier = tier or "main"
+  -- picking an auxiliary model does NOT change the main backend
+  state.set_tier_backend(tier, backend)
+  state.set_tier_model(tier, backend, model)
+end
+
+---@param effort string? nil = the model's default
+---@param tier string? default "main"
+function M.set_effort(effort, tier)
+  state.set_tier_effort(tier or "main", effort)
 end
 
 return M

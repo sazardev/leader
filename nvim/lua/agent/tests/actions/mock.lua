@@ -7,7 +7,7 @@ return {
   desc = "test mock",
   key = "m",
   scope = "type",
-  tier = "light", -- mechanical (signatures → fake): light model
+  tier = "helper", -- mechanical (signatures → fake): the helper model
   context = { "rules", "testing", "subject", "types", "testfile" },
   output = "replace",
   reveal = true,

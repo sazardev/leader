@@ -234,22 +234,36 @@ decides what survives when the budget is tight; only what is SENT is rearranged.
 
 ## Models per tier (cheap where it is enough)
 
-Each action runs on the **main** model or the **light** one. `docs`, `explain` and `convert` are light (Claude: `haiku`); the rest
-use the main one (`sonnet` by default). Measured with Claude, a single-function action: **~$0.005 on sonnet vs ~$0.0003 on
-haiku**, about 17 times less, and the spinner shows the model that is running. Light actions do not inherit the
-effort either: they are the cheap ones and must not become expensive because of a setting meant for others.
+Six fixed tiers, each with its own backend, model and effort (saved per tier in `stdpath("state")/agent.json`). An action
+runs on its tier's model; `settings.agent.tiers` can move any action to any tier, and `<leader>am` lists them all.
 
-- `<leader>am` opens a selector with the **main** model (and the backend), the **light** model and the effort, with their current value. Everything is remembered.
-- Change which actions are light: `agent = { tiers = { review = "light", docs = "main" } }` in `local.lua`.
-- `agent.claude.light_model` / `agent.opencode.light_model` set the default light model. In OpenCode both default to
+| Tier | For | Actions by default |
+|------|-----|--------------------|
+| **Code** (`main`) | changing code | `implement`, `fix`, `refactor`, `review`, `plan`, tests, the DDD levels… |
+| **Fast** (`light`) | short, cheap answers | the ones with no better fit: lenses, commit message, doctor… |
+| **Explain** (`explain`) | explaining code | `explain` |
+| **Docs** (`docs`) | documentation and comments | `docs` |
+| **Ask** (`ask`) | questions about the code | `ask`, DDD `ask` |
+| **Helper** (`helper`) | mechanical generation | `next`, `mock`, `convert`, `handoff` |
+
+Measured with Claude, a single-function action: **~$0.005 on sonnet vs ~$0.0003 on haiku**, about 17 times less, and the
+spinner shows the model that is running.
+
+- `<leader>am` opens one row per tier with its model and effort. Choosing a model then offers the effort values **that
+  model** supports (`opencode debug config` for OpenCode, the static list for Claude); "default" leaves the model's own.
+  Everything is remembered.
+- Change which tier an action uses: `agent = { tiers = { review = "light", docs = "main" } }` in `local.lua`.
+- A tier with no backend of its own uses the main backend; a tier with no model of its own uses the light model.
+  `agent.claude.light_model` / `agent.opencode.light_model` set that default. In OpenCode it is
   `opencode-go/deepseek-v4.1-flash` (ids depend on your provider: pick another in `<leader>am`).
 
 ## Backend and model
 
-`<leader>am` → Main model opens ONE fuzzy list with the models of all installed backends (Claude: `haiku`/`sonnet`/`opus`;
-OpenCode: the cheap, fast shortlist in `agent.opencode.models`, or whatever `opencode models` returns if that is `nil`). Choosing one also switches the backend and **is remembered** across sessions
-(`stdpath("state")/agent.json`). Effort (Claude only; `--effort`) is in the same selector. With `backend = "auto"` the
-first available one in `agent.order` is used.
+`<leader>am` → a tier opens ONE fuzzy list with the models of all installed backends (Claude: `haiku`/`sonnet`/`opus`;
+OpenCode: every model `opencode models` returns, the cheap fast shortlist of `agent.opencode.models` first). Choosing one
+also switches that tier's backend and **is remembered** across sessions (`stdpath("state")/agent.json`). The effort is
+per tier, and in OpenCode it is the model's variant (`#low`, `#max`: passed as `--variant` on 1.x, in `-m` on 2.x). With
+`backend = "auto"` the first available one in `agent.order` is used.
 
 - **Claude Code** (`claude -p`): no tools, no session on disk, text streaming.
 - **OpenCode** (`opencode run`): each action travels as an ephemeral agent with no tools (`OPENCODE_CONFIG_CONTENT`).

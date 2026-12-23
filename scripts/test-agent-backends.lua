@@ -20,13 +20,36 @@ local real_selection = package.loaded["agent.selection"]
 -- (scripts/fake-llm.py speaks Ollama and the OpenAI API). Nothing touches your real state or the network.
 do
   local agent_state = require "agent.state"
-  local real_get, real_set = agent_state.get, agent_state.set
-  local fake_store = {}
+  local real = {}
+  for _, name in ipairs { "get", "set", "tier", "set_tier_backend", "set_tier_model", "set_tier_effort" } do
+    real[name] = agent_state[name]
+  end
+  local fake_store = { tiers = {} }
   agent_state.get = function(key)
     return fake_store[key]
   end
   agent_state.set = function(key, value)
     fake_store[key] = value
+  end
+  -- the whole tier API too: selection reads it, and a real one would read your agent.json
+  agent_state.tier = function(name)
+    local t = fake_store.tiers[name] or {}
+    return { backend = t.backend, models = t.models or {}, effort = t.effort }
+  end
+  local function entry(name)
+    fake_store.tiers[name] = fake_store.tiers[name] or {}
+    return fake_store.tiers[name]
+  end
+  agent_state.set_tier_backend = function(name, backend)
+    entry(name).backend = backend
+  end
+  agent_state.set_tier_model = function(name, backend, model)
+    local t = entry(name)
+    t.models = t.models or {}
+    t.models[backend] = model
+  end
+  agent_state.set_tier_effort = function(name, effort)
+    entry(name).effort = effort
   end
 
   local http = require "agent.backends.http"
@@ -408,12 +431,12 @@ do
     -- selection: the light model can live on another backend (free, local) without moving the main one
     package.loaded["agent.selection"] = nil
     local sel = require "agent.selection"
-    fake_store.backend, fake_store.models = "claude", nil
+    fake_store.tiers.main = { backend = "claude" }
     sel.set("ollama", "qwen2.5-coder:1.5b", "light")
     local actions_reg = require "agent.actions"
     eq(
       "selection: choosing the light one on another backend does not change the main one",
-      fake_store.backend,
+      fake_store.tiers.main.backend,
       "claude"
     )
     if require("agent.backends").is_available "claude" then
@@ -424,13 +447,13 @@ do
         { "ollama", "qwen2.5-coder:1.5b", "claude" }
       )
     end
-    fake_store.light_backend = "does-not-exist"
+    fake_store.tiers.light = { backend = "does-not-exist" }
     eq(
       "selection: a nonexistent light backend is ignored",
       sel.current(actions_reg.get "docs").backend ~= "does-not-exist",
       true
     )
-    fake_store.backend, fake_store.models = "ollama", nil
+    fake_store.tiers.main = { backend = "ollama" }
     eq(
       "selection: Ollama with no model chosen → model nil and the backend requires it",
       { sel.current(actions_reg.get "implement").model, ollama.requires_model },
@@ -440,7 +463,7 @@ do
       setup_actions.apply { main = { backend = "ollama", model = "a" }, light = { backend = "ollama", model = "b" } }
     eq(
       "actions: apply sets main and light",
-      { fake_store.models.ollama, fake_store.light_models.ollama, #applied },
+      { fake_store.tiers.main.models.ollama, fake_store.tiers.light.models.ollama, #applied },
       { "a", "b", 2 }
     )
     eq(
@@ -474,7 +497,9 @@ do
     )
     cfg.ollama.host = prev
   end
-  agent_state.get, agent_state.set = real_get, real_set
+  for name, fn in pairs(real) do
+    agent_state[name] = fn
+  end
   package.loaded["agent.selection"] = real_selection
 end
 

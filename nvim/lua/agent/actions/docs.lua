@@ -11,7 +11,7 @@ return {
   context = { "rules", "types" },
   output = "replace",
   merge = docplace.merge, -- the model returns ONLY the comment; the code is never retyped (so it cannot change)
-  tier = "light", -- little reasoning needed: the small model does it fine
+  tier = "docs", -- documentation: a model of its own (agent.tiers.docs)
   input = "what should the docs focus on?",
   input_optional = true,
   system = function(env)

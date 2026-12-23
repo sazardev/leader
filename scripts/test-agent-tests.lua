@@ -33,8 +33,8 @@ vim.fn.writefile({ "name: app", "dependencies:", "  flutter:" }, proj .. "/pubsp
 
 local function loc(rel, lang)
   local info, why = conv.locate(proj .. "/" .. rel, lang)
-  return info and { vim.fn.fnamemodify(info.path, ":s?" .. proj .. "/??"), info.framework:match "^%S+", info.inline }
-    or { nil, why }
+  -- the project-relative path: never `:s?proj??`, on Windows a tempname ends in `\1` and Ex reads it as a back reference
+  return info and { info.path:sub(#proj + 2), info.framework:match "^%S+", info.inline } or { nil, why }
 end
 eq("locate go: <name>_test.go next to the code", loc("pkg/store.go", "go")[1], "pkg/store_test.go")
 eq("locate go: testing by default", loc("pkg/store.go", "go")[2], "Go")
@@ -176,13 +176,35 @@ vim.fn.system {
 
 -- fake backend + in-memory state + inline input without a window
 local agent_state = require "agent.state"
-local real_get, real_set = agent_state.get, agent_state.set
-local store = { backend = "fakeagent" }
+local real = {}
+for _, name in ipairs { "get", "set", "tier", "set_tier_backend", "set_tier_model", "set_tier_effort" } do
+  real[name] = agent_state[name]
+end
+local store = { tiers = { main = { backend = "fakeagent" } } }
 agent_state.get = function(k)
   return store[k]
 end
 agent_state.set = function(k, v)
   store[k] = v
+end
+agent_state.tier = function(name)
+  local t = store.tiers[name] or {}
+  return { backend = t.backend, models = t.models or {}, effort = t.effort }
+end
+local function tier_entry(name)
+  store.tiers[name] = store.tiers[name] or {}
+  return store.tiers[name]
+end
+agent_state.set_tier_backend = function(name, backend)
+  tier_entry(name).backend = backend
+end
+agent_state.set_tier_model = function(name, backend, model)
+  local t = tier_entry(name)
+  t.models = t.models or {}
+  t.models[backend] = model
+end
+agent_state.set_tier_effort = function(name, effort)
+  tier_entry(name).effort = effort
 end
 require("agent.runs.store").use(vim.fn.tempname() .. ".jsonl")
 require("agent.cache").use(vim.fn.tempname() .. ".json")
@@ -376,11 +398,11 @@ tests.run "mock"
 wait(function()
   return vim.api.nvim_buf_get_name(0):match "store_test%.go$" ~= nil
 end)
-eq("mock: the subject is the interface (its methods travel) and it uses the light model", {
+eq("mock: the subject is the interface (its methods travel) and it uses the helper tier", {
   FAKE.req.prompt:find("Get(id int) (*Note, error)", 1, true) ~= nil,
   FAKE.req.system:find("test double", 1, true) ~= nil,
   require("agent.selection").tier_of(require("agent.tests.actions").get "mock"),
-}, { true, true, "light" })
+}, { true, true, "helper" })
 replace.reject()
 vim.cmd "close"
 
@@ -571,7 +593,9 @@ at(14)
 require("agent.lenses").run "concurrency"
 eq("gate: a lens that does not apply does not call the model", FAKE.calls, calls)
 
-agent_state.get, agent_state.set = real_get, real_set
+for name, fn in pairs(real) do
+  agent_state[name] = fn
+end
 require("agent.runs.store").use(nil)
 require("agent.persist").use(nil)
 vim.cmd.cd "/"

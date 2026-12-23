@@ -116,13 +116,35 @@ end
 
 -- fake backend for the draft (in-memory state: does not touch your agent.json)
 local state = require "agent.state"
-local real_get, real_set = state.get, state.set
-local store = { backend = "fakecommit" }
+local real = {}
+for _, name in ipairs { "get", "set", "tier", "set_tier_backend", "set_tier_model", "set_tier_effort" } do
+  real[name] = state[name]
+end
+local store = { tiers = { main = { backend = "fakecommit" } } }
 state.get = function(k)
   return store[k]
 end
 state.set = function(k, v)
   store[k] = v
+end
+state.tier = function(name)
+  local t = store.tiers[name] or {}
+  return { backend = t.backend, models = t.models or {}, effort = t.effort }
+end
+local function tier_entry(name)
+  store.tiers[name] = store.tiers[name] or {}
+  return store.tiers[name]
+end
+state.set_tier_backend = function(name, backend)
+  tier_entry(name).backend = backend
+end
+state.set_tier_model = function(name, backend, model)
+  local t = tier_entry(name)
+  t.models = t.models or {}
+  t.models[backend] = model
+end
+state.set_tier_effort = function(name, effort)
+  tier_entry(name).effort = effort
 end
 local FAKE = { cmd = { "printf", "%s", "feat(editor): add the commit panel\n\n- shows what is committed" } }
 require("agent.backends").register("fakecommit", {
@@ -568,7 +590,9 @@ eq(
   { true, "" }
 )
 
-state.get, state.set = real_get, real_set
+for name, fn in pairs(real) do
+  state[name] = fn
+end
 vim.fn.delete(repo, "rf")
 print(fails == 0 and "\nALL OK" or ("\nFAILURES: " .. fails))
 vim.cmd(fails == 0 and "qa!" or "cquit 1")
