@@ -181,12 +181,13 @@ eq("opencode: ephemeral agent without tools", {
   cfg.agent["nvim-explain"].tools.bash,
   cfg.agent["nvim-explain"].permission.edit,
 }, { "SYS", false, "deny" })
-eq("opencode: argv", {
+eq("opencode: argv (prompt via stdin: a .cmd shim on Windows cuts it at the first newline)", {
   ospec.cmd[vim.fn.index(ospec.cmd, "--agent") + 2],
   ospec.cmd[vim.fn.index(ospec.cmd, "--variant") + 2],
-  ospec.cmd[#ospec.cmd],
-  ospec.cmd[#ospec.cmd - 1],
-}, { "nvim-explain", "high", "PROMPT", "--" })
+  ospec.stdin,
+  vim.fn.index(ospec.cmd, "PROMPT"),
+  vim.fn.index(ospec.cmd, "--"),
+}, { "nvim-explain", "high", "PROMPT", -1, -1 })
 
 -- opencode 2.x: `agents`/`system`/`permissions`, the variant rides in `-m` and `run --standalone` brings the env
 oc.set_major(2)
@@ -197,26 +198,35 @@ eq(
   { cfg2.agents["nvim-explain"].system, cfg2.agents["nvim-explain"].permissions, cfg2.agent },
   { "SYS", { { action = "*", resource = "*", effect = "deny" } }, nil }
 )
-eq("opencode v2: argv (variant in the model, --standalone, no --pure)", {
+eq("opencode v2: argv (variant in the model, --standalone, no --pure, prompt via stdin)", {
   o2.cmd[1],
   o2.cmd[2],
   o2.cmd[vim.fn.index(o2.cmd, "-m") + 2],
   o2.cmd[vim.fn.index(o2.cmd, "--agent") + 2],
   vim.fn.index(o2.cmd, "--standalone") > 0,
   vim.fn.index(o2.cmd, "--pure"),
-  o2.cmd[#o2.cmd - 1],
-  o2.cmd[#o2.cmd],
-}, { "opencode", "run", "opencode-go/x#high", "nvim-explain", true, -1, "--", "PROMPT" })
+  vim.fn.index(o2.cmd, "--"),
+  o2.stdin,
+}, { "opencode", "run", "opencode-go/x#high", "nvim-explain", true, -1, -1, "PROMPT" })
+do
+  local s = oc.build { system = "S", prompt = "l1\nl2\nl3", model = "opencode-go/x", action = "explain" }
+  eq(
+    "opencode: a multiline prompt travels whole through stdin (never in argv)",
+    { s.stdin, vim.fn.index(s.cmd, "l1"), vim.tbl_contains(s.cmd, "l1\nl2\nl3") },
+    { "l1\nl2\nl3", -1, false }
+  )
+end
 do -- attach swaps `--standalone` for `--server` and the agent comes from the message
   local own = require("core.settings").agent.opencode
   own.attach = "http://localhost:4096"
   local oa = oc.build { system = "S", prompt = "P", model = "opencode-go/x", action = "ask" }
-  eq("opencode v2: attach uses --server and the plan agent", {
+  eq("opencode v2: attach uses --server, the plan agent and the prompt via stdin", {
     oa.cmd[vim.fn.index(oa.cmd, "--server") + 2],
     oa.cmd[vim.fn.index(oa.cmd, "--agent") + 2],
     vim.fn.index(oa.cmd, "--standalone"),
-    oa.cmd[#oa.cmd]:find("P", 1, true) ~= nil,
-  }, { "http://localhost:4096", "plan", -1, true })
+    oa.stdin:find("P", 1, true) ~= nil and oa.stdin:find("<instructions>", 1, true) ~= nil,
+    vim.fn.index(oa.cmd, "P"),
+  }, { "http://localhost:4096", "plan", -1, true, -1 })
   own.attach = nil
 end
 local qe2 = oc.parser()

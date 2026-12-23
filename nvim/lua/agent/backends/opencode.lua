@@ -326,8 +326,10 @@ function M.build(req)
       vim.list_extend(cmd, { "--variant", req.effort })
     end
   end
-  vim.list_extend(cmd, { "--", prompt })
-  return { cmd = cmd, env = env, cwd = sandbox.dir() }
+  -- The prompt goes through stdin, never argv: when the CLI is the npm `.cmd` shim on Windows, cmd.exe splits an
+  -- argument at its first newline and the model received only the first line (`<file .../>` or `<types>`).
+  -- `opencode run` reads the message from stdin when no message argument is given.
+  return { cmd = cmd, stdin = prompt, env = env, cwd = sandbox.dir() }
 end
 
 ---@return table
