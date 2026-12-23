@@ -120,13 +120,10 @@ local function all_models(cb)
   end)
 end
 
+--- Every model the CLI lists, the curated shortlist first (all_models orders it): the picker is a fuzzy
+--- list, so it must be able to search the whole catalogue, never only the shortlist.
 ---@param cb fun(models: table[])
 function M.models(cb)
-  if settings.models then
-    return cb(vim.tbl_map(function(id)
-      return { id = id }
-    end, settings.models))
-  end
   all_models(cb)
 end
 

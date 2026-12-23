@@ -546,7 +546,8 @@ local defaults = {
     },
     opencode = {
       -- Cheap and fast models only (measured: 4/4 on graded tasks, 1.4-3 s warm, ~$0.0002 per action), all with 0-day retention
-      -- except Haiku (30 days). nil = every model `opencode models` returns (requested once per session)
+      -- except Haiku (30 days). They are listed FIRST in the picker; every other model `opencode models` returns follows
+      -- (nil = no shortlist at all, every model in the CLI's order, requested once per session)
       models = {
         "opencode-go/deepseek-v4.1-flash", -- 1.5 s, $0.0002; doubles in price at Peak (01-04 and 06-10 UTC, Mon-Fri)
         "opencode-go/minimax-m3", -- 1.4 s, $0.0005

@@ -309,6 +309,33 @@ do
   eq("opencode http: no session ready → cold path", require("agent.backends.opencode_server").post {}, nil)
 end
 
+-- the model picker lists EVERY model the CLI has, the curated shortlist first (the shortlist used to hide the rest)
+do
+  local real_system = vim.system
+  vim.system = function(cmd, opts, on_exit)
+    if cmd[1] == "opencode" and cmd[2] == "models" then
+      on_exit { code = 0, stdout = "zeta/model-z\nalpha/model-a\nopencode-go/deepseek-v4.1-flash\n" }
+      return { kill = function() end }
+    end
+    return real_system(cmd, opts, on_exit)
+  end
+  local listed
+  oc.models(function(list)
+    listed = list
+  end)
+  vim.wait(2000, function()
+    return listed ~= nil
+  end)
+  vim.system = real_system
+  eq(
+    "opencode models: the whole list, the curated shortlist first",
+    { #listed, listed[1] and listed[1].id, vim.tbl_contains(vim.tbl_map(function(m)
+      return m.id
+    end, listed), "zeta/model-z") },
+    { 3, "opencode-go/deepseek-v4.1-flash", true }
+  )
+end
+
 -- diff and target without treesitter
 local diff = require "agent.output.diff"
 eq("diff: insertion at the start", diff.hunks({ "a", "b" }, { "x", "a", "b" })[1].a_start, 0)
