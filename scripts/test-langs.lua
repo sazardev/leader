@@ -978,7 +978,6 @@ eq(
 local fake_roots = {
   typescript = { ["package.json"] = '{"name":"web","engines":{"node":">=22"}}', ["pnpm-lock.yaml"] = "" },
   python = { ["pyproject.toml"] = '[project]\nname = "my-app"\nrequires-python = ">=3.13"\n', ["uv.lock"] = "" },
-  rust = { ["Cargo.toml"] = '[package]\nname = "calc"\nedition = "2024"\n' },
   csharp = {
     ["Api.csproj"] = '<Project Sdk="Microsoft.NET.Sdk.Web"><PropertyGroup>'
       .. "<TargetFramework>net10.0</TargetFramework><AssemblyName>Api</AssemblyName></PropertyGroup></Project>\n",
@@ -1041,7 +1040,6 @@ eq(
   { pyv.name, pyv.package, pyv.python, pyv.pyver },
   { "my-app", "my_app", "3.13", "313" }
 )
-eq("rust vars", { ls.lang("rust").vars(base .. "/setup-rust").edition }, { "2024" })
 local csv = ls.lang("csharp").vars(base .. "/setup-csharp")
 eq(
   "csharp vars: assembly name, target framework, image channel",

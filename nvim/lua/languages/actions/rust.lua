@@ -90,5 +90,5 @@ local maps = {
 
 vim.list_extend(maps, require("langtest").maps())
 vim.list_extend(maps, require("langdebug").maps "rust")
-vim.list_extend(maps, require("langsetup").maps "rust")
+vim.list_extend(maps, require("rustsetup").maps())
 return maps

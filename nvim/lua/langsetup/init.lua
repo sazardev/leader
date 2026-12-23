@@ -13,7 +13,6 @@ local M = {}
 M.LANGS = {
   "typescript",
   "python",
-  "rust",
   "csharp",
   "swift",
   "dart",
@@ -26,7 +25,8 @@ M.LANGS = {
   "prisma",
 }
 
--- Go is covered by gosetup (lua/gosetup/): same engine, different presets; kept separate for its misnamed check.
+-- Go is covered by gosetup (lua/gosetup/) and Rust by rustsetup (lua/rustsetup/): same engine, different presets; kept
+-- separate for their own checks.
 -- HTML/CSS/Tailwind/JSON/YAML/TOML/Markdown/Make/YarnSpinner have no file of their own: their transversal files
 -- (.editorconfig, .prettierrc, .markdownlint) come with the language that owns the project root.
 
