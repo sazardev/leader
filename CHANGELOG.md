@@ -2,6 +2,21 @@
 
 All notable changes, newest first. Generated from the Conventional Commits since each tag (<leader>GRc).
 
+## [1.29.5] - 2026-12-23
+
+### Features
+
+- **rust:** a Rust-owned setup module, like Go's (a065a17)
+
+### Fixes
+
+- **agent:** list every opencode model in the picker (9ebcfec)
+
+### Other changes
+
+- docs(rust): design and plan for the Rust setup (a6b7e1e)
+- docs(specs): SQL dialect for formatting, linting and the chip (943bf8a)
+
 ## [1.29.4] - 2026-12-23
 
 ### Features
