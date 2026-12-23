@@ -319,7 +319,7 @@ local defaults = {
     },
     -- Which actions run on the LIGHT model (cheap and fast) instead of the main one. Each action ships
     -- with its own default (docs and explain: light); change it here: { review = "light", docs = "main" }
-    tiers = {},
+    tiers = {}, -- action name -> tier ("main", "light", "explain", "docs", "ask", "helper")
     -- Run history (<leader>ah): prompt, response, tokens and cost of each action, in
     -- stdpath("state")/agent-history.jsonl. `store_text = false` stores only metrics (no code of yours).
     history = {
