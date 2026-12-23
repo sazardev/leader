@@ -6,6 +6,9 @@ All notable changes, newest first. Generated from the Conventional Commits since
 
 ### Features
 
+- **rust:** a GPUI app template (9f4cb0c)
+- **rust:** new project from a template, :RustNew (39d01c7)
+- **rust:** bacon and lefthook presets (cf46709)
 - **rust:** a Rust-owned setup module, like Go's (a065a17)
 
 ### Fixes
