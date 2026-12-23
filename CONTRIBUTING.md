@@ -66,6 +66,9 @@ Nothing here needs network or tokens: the suites use fake backends, temp project
 cd app && cargo test --locked     # Rust only
 ```
 
+On Windows (Git Bash + Neovim): `sh scripts/test-windows.sh` runs the suites known to pass there; the Linux list
+still has failures (the `windows-mirror` CI job shows which).
+
 When you touch the config, run the suite that owns the area plus `scripts/gen-cheatsheet.sh --check` and
 `scripts/gen-docs.sh --check`. When you touch a language menu, snippet or tool, update its page in
 `docs/cheatsheets/` too.
