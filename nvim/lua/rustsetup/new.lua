@@ -16,6 +16,7 @@ local M = {}
 M.TEMPLATES = {
   { id = "bin", label = "binary", desc = "src/main.rs, run with cargo run" },
   { id = "lib", label = "library", desc = "src/lib.rs with a unit test" },
+  { id = "gpui", label = "GPUI app", desc = "a desktop window with gpui 0.3" },
 }
 
 ---@return string

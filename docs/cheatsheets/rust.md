@@ -25,10 +25,14 @@ The keys are in [`CHEATSHEET.md`](../../CHEATSHEET.md). What they do, at the cra
   code of the line (`rustc --explain E0382`).
 - **Debug** (`<leader>rD`): the crate's binary after `cargo build`, or the test under the cursor (its test binary from
   `cargo test --no-run`, run with `--exact`); breakpoints, steps, the panel.
-- **Setup** (`<leader>rS`): `rustfmt.toml`, `rust-toolchain.toml` (stable + rustfmt, clippy, rust-src), `clippy.toml`,
-  `deny.toml` (cargo-deny: advisories, licenses), a Dockerfile (Debian slim or distroless, dependencies cached) and its
-  `.dockerignore`, GitHub Actions (fmt, clippy `-D warnings`, tests, cache), `.editorconfig`, a Makefile preset,
-  `.gitignore`.
+- **Setup** (`<leader>rS`): a Rust-owned hub like Go's `<leader>gS` (`lua/rustsetup/`): `rustfmt.toml`, `rust-toolchain.toml`
+  (stable + rustfmt, clippy, rust-src), `clippy.toml`, `deny.toml` (cargo-deny: advisories, licenses), a Dockerfile (Debian
+  slim or distroless, dependencies cached) and its `.dockerignore`, GitHub Actions (fmt, clippy `-D warnings`, tests,
+  cache), `.editorconfig`, `bacon.toml` (hot reload), `lefthook.yml` (fmt and clippy before a commit), a Makefile preset,
+  `.gitignore`. Creates what is missing, never overwrites.
+- **New project** (`<leader>rSn`, or `:RustNew` from anywhere): pick a template (binary, library, GPUI app), say the name
+  or path, and it runs `cargo new`, writes the template, enters the project and opens its entry file. `gpui` is a
+  desktop window with `gpui` 0.3 (needs the MSVC build tools on Windows): `<leader>rr` runs it, `<leader>rD` debugs it.
 
 ## Snippets
 

@@ -201,7 +201,7 @@ local where = project("new", {})
 new.create { dir = where }
 eq("new: lists the templates", vim.tbl_map(function(i)
   return i.label
-end, picked.items), { "binary", "library" })
+end, picked.items), { "binary", "library", "GPUI app" })
 notes = {}
 asked = nil
 picked.cb(picked.items[1].value)
@@ -223,6 +223,39 @@ if vim.fn.executable "cargo" == 1 then
   vim.cmd.cd(vim.fn.fnameescape(old))
 else
   print "skip: cargo is not installed (nothing scaffolded)"
+end
+-- ── the GPUI template ──────────────────────────────────────────────────────
+local gpui = new.files("gpui", { name = "app", edition = "2024" })
+local by = {}
+for _, f in ipairs(gpui) do
+  by[f.rel] = f.body
+end
+ok("gpui: a Cargo.toml, a main.rs and a README", by["Cargo.toml"] and by["src/main.rs"] and by["README.md"])
+ok("gpui: gpui 0.3", (by["Cargo.toml"] or ""):find('gpui = "0.3"', 1, true) ~= nil)
+ok(
+  "gpui: the platform crate with the Linux features",
+  (by["Cargo.toml"] or ""):find('features = [ "font-kit", "wayland", "x11" ]', 1, true) ~= nil
+)
+ok("gpui: the crate is named", (by["Cargo.toml"] or ""):find('name = "app"', 1, true) ~= nil)
+ok(
+  "gpui: a window in main.rs",
+  (by["src/main.rs"] or ""):find("open_window", 1, true) ~= nil
+    and (by["src/main.rs"] or ""):find("impl Render", 1, true) ~= nil
+)
+if picked.items[3] and vim.fn.executable "cargo" == 1 then
+  ok(
+    "gpui: offered with main.rs as its preview",
+    picked.items[3].label == "GPUI app" and (picked.items[3].path or ""):match "main%.rs$"
+  )
+  picked.cb(picked.items[3].value)
+  local old2 = vim.fn.getcwd()
+  asked.cb "gpui-app"
+  ok(
+    "gpui: cargo's Cargo.toml is replaced",
+    (read(where .. "/gpui-app/Cargo.toml") or ""):find('gpui = "0.3"', 1, true) ~= nil
+  )
+  ok("gpui: main.rs is the window", (read(where .. "/gpui-app/src/main.rs") or ""):find("open_window", 1, true) ~= nil)
+  vim.cmd.cd(vim.fn.fnameescape(old2))
 end
 picker.choose, modal.input = real_choose_new, real_input
 vim.cmd "enew"

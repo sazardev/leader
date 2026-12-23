@@ -1,0 +1,8 @@
+[package]
+name = "{{name}}"
+version = "0.1.0"
+edition = "{{edition}}"
+
+[dependencies]
+gpui = "0.3"
+gpui_platform = { version = "0.3", features = [ "font-kit", "wayland", "x11" ] }
