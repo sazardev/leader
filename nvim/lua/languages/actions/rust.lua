@@ -91,4 +91,8 @@ local maps = {
 vim.list_extend(maps, require("langtest").maps())
 vim.list_extend(maps, require("langdebug").maps "rust")
 vim.list_extend(maps, require("rustsetup").maps())
+
+vim.api.nvim_create_user_command("RustNew", function()
+  require("rustsetup.new").create()
+end, { desc = "New Rust project from a template" })
 return maps

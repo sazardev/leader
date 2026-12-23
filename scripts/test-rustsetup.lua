@@ -175,9 +175,62 @@ eq("pick: leaves what exists alone", read(many .. "/rustfmt.toml"), "max_width =
 modal.checklist = real_checklist
 picker.choose = real_choose
 
+-- ── new project ─────────────────────────────────────────────────────────────
+local new = require "rustsetup.new"
+eq("target: a bare name", new.target("/p", "app"), "/p/app")
+eq("target: a relative path", new.target("/p", "rust/app"), "/p/rust/app")
+eq("target: absolute", new.target("/p", "/tmp/app"), "/tmp/app")
+eq("target: a Windows drive", new.target("/p", "C:\\x\\app"), "C:/x/app")
+eq("target: home", vim.fs.normalize(new.target("/p", "~/app") or ""), vim.fs.normalize(vim.fn.expand "~" .. "/app"))
+eq("target: a name with spaces is kept", new.target("/p", "my app"), "/p/my app")
+eq("target: empty", new.target("/p", ""), nil)
+eq("cargo args: a binary", new.cargo_args("bin", "/p/app"), { "cargo", "new", "--bin", "/p/app" })
+eq("cargo args: a library", new.cargo_args("lib", "/p/app"), { "cargo", "new", "--lib", "/p/app" })
+eq("entry: a binary", new.entry "bin", "src/main.rs")
+eq("entry: a library", new.entry "lib", "src/lib.rs")
+
+local real_choose_new, real_input = picker.choose, modal.input
+local picked, asked
+picker.choose = function(items, opts, cb)
+  picked = { items = items, opts = opts, cb = cb }
+end
+modal.input = function(lines, opts, cb)
+  asked = { lines = lines, opts = opts, cb = cb }
+end
+local where = project("new", {})
+new.create { dir = where }
+eq("new: lists the templates", vim.tbl_map(function(i)
+  return i.label
+end, picked.items), { "binary", "library" })
+notes = {}
+asked = nil
+picked.cb(picked.items[1].value)
+ok("new: asks where", asked and asked.opts.confirm == "Create")
+vim.fn.mkdir(where .. "/taken", "p")
+asked.cb "taken"
+ok("new: an existing folder is refused", vim.iter(notes):any(function(m)
+  return m:find("already exists", 1, true)
+end))
+if vim.fn.executable "cargo" == 1 then
+  local old = vim.fn.getcwd()
+  asked.cb "demo-app"
+  ok("new: the crate exists", vim.uv.fs_stat(where .. "/demo-app/Cargo.toml") ~= nil)
+  ok(
+    "new: and is opened at its main.rs",
+    vim.fs.normalize(vim.api.nvim_buf_get_name(0)) == vim.fs.normalize(where .. "/demo-app/src/main.rs")
+  )
+  eq("new: the editor moved into it", vim.fs.normalize(vim.fn.getcwd()), vim.fs.normalize(where .. "/demo-app"))
+  vim.cmd.cd(vim.fn.fnameescape(old))
+else
+  print "skip: cargo is not installed (nothing scaffolded)"
+end
+picker.choose, modal.input = real_choose_new, real_input
+vim.cmd "enew"
+require "languages.rust"
+eq(":RustNew is a global command", vim.fn.exists ":RustNew", 2)
+
 -- ── the menu ────────────────────────────────────────────────────────────────
-local rust = require "languages.rust"
-eq("menu: its filetypes", rust.filetypes, { "rust" })
+local rust = require "languages.rust"eq("menu: its filetypes", rust.filetypes, { "rust" })
 local seen = {}
 for _, m in ipairs(rust.menu.maps) do
   ok("menu: key " .. m[1] .. " is unique", not seen[m[1]])
@@ -189,7 +242,7 @@ for _, m in ipairs(rust.menu.maps) do
     setup_keys[#setup_keys + 1] = m[1]
   end
 end
-eq("menu: the setup keys", setup_keys, { "Sf", "St", "Sl", "Sy", "Sd", "Si", "Sc", "Se", "Sb", "Sh", "Sp", "Sm", "Sg" })
+eq("menu: the setup keys", setup_keys, { "Sf", "St", "Sl", "Sy", "Sd", "Si", "Sc", "Se", "Sb", "Sh", "Sn", "Sp", "Sm", "Sg" })
 
 vim.fn.delete(base, "rf")
 print(fails == 0 and ("ALL OK (" .. total .. " checks)") or ("FAILURES: " .. fails .. " of " .. total))

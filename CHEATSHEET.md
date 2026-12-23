@@ -899,6 +899,7 @@ _Where: `rust`_
 | `<leader>rSe` | setup .editorconfig |
 | `<leader>rSb` | setup bacon hot reload |
 | `<leader>rSh` | setup git hooks (lefthook) |
+| `<leader>rSn` | new project |
 | `<leader>rSp` | setup several files |
 | `<leader>rSm` | setup Makefile |
 | `<leader>rSg` | setup gitignore |

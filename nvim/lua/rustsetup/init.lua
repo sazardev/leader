@@ -292,6 +292,13 @@ function M.maps()
   end
   vim.list_extend(out, {
     {
+      "Sn",
+      "new project",
+      function()
+        require("rustsetup.new").create()
+      end,
+    },
+    {
       "Sp",
       "setup several files",
       function()
