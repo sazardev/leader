@@ -22,8 +22,8 @@ return {
   ---@param target AgentTarget
   ---@param done fun(text: string?)
   collect = function(target, done)
-    local abs = vim.api.nvim_buf_get_name(target.buf)
-    local root = require("agent.ddd.index").root(target.buf)
+    local abs = vim.fs.normalize(vim.api.nvim_buf_get_name(target.buf))
+    local root = vim.fs.normalize(require("agent.ddd.index").root(target.buf))
     if abs == "" or abs:sub(1, #root) ~= root then
       return done(nil)
     end

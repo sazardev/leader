@@ -224,7 +224,8 @@ function M.wire(index, aggs, cb)
         vim.schedule(function()
           local wired = false
           for file in (out.stdout or ""):gmatch "[^\r\n]+" do
-            if file:sub(#index.root + 2) ~= agg.impl.file then
+            -- both sides normalized: rg and vim.fs.root do not agree on the separators on Windows
+            if vim.fs.normalize(file) ~= vim.fs.normalize(index.root .. "/" .. agg.impl.file) then
               wired = true
               break
             end
