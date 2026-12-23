@@ -229,6 +229,15 @@ check(
   end),
   am
 )
+check(
+  "the agent menu has one model row per tier",
+  vim.iter(require("agent.selection").TIERS):all(function(t)
+    return vim.iter(am):any(function(it)
+      return it.label == t.label .. " model…"
+    end)
+  end),
+  am
+)
 local cm = gui.chat_menu()
 check(
   "the chat menu carries the profiles and the view",

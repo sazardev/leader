@@ -1008,11 +1008,6 @@ end
 function M.agent_menu()
   local selection = require "agent.selection"
   local cur = selection.current()
-  local can_effort = false
-  if cur then
-    local backend = require("agent.backends").get(cur.backend)
-    can_effort = backend ~= nil and backend.efforts ~= nil
-  end
   local items = {
     {
       label = "Model & Effort…",
@@ -1022,27 +1017,17 @@ function M.agent_menu()
         require("agent").settings()
       end,
     },
-    {
-      label = "Main model…",
+  }
+  for _, t in ipairs(selection.TIERS) do
+    items[#items + 1] = {
+      label = t.label .. " model…",
+      detail = selection.summary(t.id),
       run = function()
-        require("agent.chooser").model "main"
+        require("agent.chooser").model(t.id)
       end,
-    },
-    {
-      label = "Light model…",
-      run = function()
-        require("agent.chooser").model "light"
-      end,
-    },
-    {
-      label = "Reasoning effort…",
-      run = function()
-        require("agent.chooser").effort()
-      end,
-      when = function()
-        return can_effort
-      end,
-    },
+    }
+  end
+  vim.list_extend(items, {
     { sep = true },
     {
       label = "Chat Options…",
@@ -1060,7 +1045,7 @@ function M.agent_menu()
       end,
     },
     { label = "Set Up Leader…", run = M.actions.welcome },
-  }
+  })
   return items
 end
 
