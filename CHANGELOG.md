@@ -4,16 +4,18 @@ All notable changes, newest first. Generated from the Conventional Commits since
 
 ## [1.29.6] - 2026-12-23
 
+### Highlights
+
+- **Six model tiers for the agent**: one backend, model and effort per tier (Code, Fast, Explain, Docs, Ask and Helper), each reassignable per action with `settings.agent.tiers`. `<leader>am` lists them all, and the effort offered is the one the chosen model really supports. Why: [ADR 0001](docs/adr/0001-six-model-tiers-for-the-agent.md).
+- **The app's agent menu follows them**: one model row per tier (with its current model and effort) instead of the old Main/Light/Effort entries.
+
 ### Features
 
-- **gui:** one model entry per tier in the agent menu (c37e7ba)
-- **agent:** pick a model and effort per tier (b4228d6)
-- **rust:** a GPUI app template (9f4cb0c)
-- **agent:** offer the effort values a model supports (c8d1050)
-- **rust:** new project from a template, :RustNew (39d01c7)
-- **rust:** bacon and lefthook presets (cf46709)
 - **agent:** fixed model tiers with their own backend, model and effort (25aa2ba)
 - **agent:** one state entry per model tier (48a9e89)
+- **agent:** pick a model and effort per tier (b4228d6)
+- **agent:** offer the effort values a model supports (c8d1050)
+- **gui:** one model entry per tier in the agent menu (c37e7ba)
 
 ### Fixes
 
@@ -23,12 +25,11 @@ All notable changes, newest first. Generated from the Conventional Commits since
 
 ### Other changes
 
-- chore(merge): dependabot cargo updates (a832f13)
 - chore(merge): agent model tiers (500bb30)
-- docs(rust): finish the setup docs and the 1.29.5 notes (b260366)
-- docs(agent): the model tiers and their effort (0e3ba60)
-- docs(agent): model tiers design and plan (273f741)
+- chore(merge): dependabot cargo updates (a832f13)
 - chore(deps): bump the cargo group across 1 directory with 3 updates (cb0aac2)
+- docs(agent): model tiers design, plan and docs (273f741, 0e3ba60)
+- docs(rust): finish the setup docs and the 1.29.5 notes (b260366)
 
 ## [1.29.5] - 2026-12-23
 
