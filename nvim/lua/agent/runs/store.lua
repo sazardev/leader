@@ -117,7 +117,11 @@ function M.compact(max_entries)
     end
   end
   f:close()
-  os.rename(tmp, M.path())
+  -- os.rename does not replace an existing file on Windows: the history would never compact
+  local moved = (vim.uv or vim.loop).fs_rename(tmp, M.path())
+  if not moved then
+    os.rename(tmp, M.path())
+  end
 end
 
 return M
