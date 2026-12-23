@@ -10,7 +10,7 @@ return {
   scope = "window",
   context = { "rules", "edits" },
   output = "replace",
-  tier = "light", -- a small, fast model: the pattern is in <edits>, little reasoning needed
+  tier = "helper", -- mechanical: the pattern is in <edits>, little reasoning needed
   ---@param target AgentTarget
   check = function(target)
     if #edits.get(target.buf) == 0 then

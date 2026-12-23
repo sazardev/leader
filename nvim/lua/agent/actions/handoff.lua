@@ -40,6 +40,7 @@ return {
     return require("herdr").inside()
   end,
   scope = "function",
+  tier = "helper", -- it only formats the message for the other agent: no reasoning
   input = "instruction for the agent",
   ---@param session { target: AgentTarget, input: string }
   handler = function(session)

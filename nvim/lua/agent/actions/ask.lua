@@ -6,6 +6,7 @@ return {
   scope = "function",
   context = { "rules", "types", "callees", "outline", "diagnostics" },
   output = "text",
+  tier = "ask",
   input = "what do you want to know?",
   system = function(env)
     return ("TASK answer in %s, Markdown: answer first, reasoning only if needed. If the message lacks the information, say exactly what is missing; do not guess."):format(

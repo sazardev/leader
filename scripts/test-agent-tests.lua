@@ -33,8 +33,8 @@ vim.fn.writefile({ "name: app", "dependencies:", "  flutter:" }, proj .. "/pubsp
 
 local function loc(rel, lang)
   local info, why = conv.locate(proj .. "/" .. rel, lang)
-  return info and { vim.fn.fnamemodify(info.path, ":s?" .. proj .. "/??"), info.framework:match "^%S+", info.inline }
-    or { nil, why }
+  -- the project-relative path: never `:s?proj??`, on Windows a tempname ends in `\1` and Ex reads it as a back reference
+  return info and { info.path:sub(#proj + 2), info.framework:match "^%S+", info.inline } or { nil, why }
 end
 eq("locate go: <name>_test.go next to the code", loc("pkg/store.go", "go")[1], "pkg/store_test.go")
 eq("locate go: testing by default", loc("pkg/store.go", "go")[2], "Go")
@@ -376,11 +376,11 @@ tests.run "mock"
 wait(function()
   return vim.api.nvim_buf_get_name(0):match "store_test%.go$" ~= nil
 end)
-eq("mock: the subject is the interface (its methods travel) and it uses the light model", {
+eq("mock: the subject is the interface (its methods travel) and it uses the helper tier", {
   FAKE.req.prompt:find("Get(id int) (*Note, error)", 1, true) ~= nil,
   FAKE.req.system:find("test double", 1, true) ~= nil,
   require("agent.selection").tier_of(require("agent.tests.actions").get "mock"),
-}, { true, true, "light" })
+}, { true, true, "helper" })
 replace.reject()
 vim.cmd "close"
 

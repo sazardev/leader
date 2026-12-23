@@ -6,7 +6,7 @@ return {
   scope = "function",
   context = { "rules", "types", "callees", "gitlog" },
   output = "text",
-  tier = "light",
+  tier = "explain",
   system = function(env)
     return ("TASK explain in %s, Markdown, max 12 lines: one sentence on what <target> does and why, then only what is not obvious (edge cases, side effects, assumptions, pitfalls). No line-by-line narration."):format(
       env.language

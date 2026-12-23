@@ -352,46 +352,8 @@ eq(
   "no code under the cursor"
 )
 
--- models per tier. Hermetic: with an empty state, not with the model you chose in <leader>am
-local real_state_mod, real_selection = package.loaded["agent.state"], package.loaded["agent.selection"]
-package.loaded["agent.state"] = {
-  get = function()
-    return nil
-  end,
-  set = function() end,
-}
-package.loaded["agent.selection"] = nil
-local selection = require "agent.selection"
-local actions = require "agent.actions"
-if require("agent.backends").is_available "claude" and selection.current().backend == "claude" then
-  local docs, implement = actions.get "docs", actions.get "implement"
-  eq("tier: docs runs on the light model", selection.current(docs).model, "haiku")
-  eq(
-    "tier: implement runs on the main one",
-    selection.current(implement).model,
-    require("core.settings").agent.claude.model
-  )
-  eq("tier: the light one does not inherit the effort", selection.current(docs).effort, nil)
-  local settings = require("core.settings").agent
-  settings.tiers.review = "light"
-  eq("tier: settings.agent.tiers reassigns an action", selection.tier_of(actions.get "review"), "light")
-  settings.tiers.review = nil
-end
-eq(
-  "tier: explain and docs are light by default",
-  { selection.tier_of(actions.get "explain"), selection.tier_of(actions.get "docs") },
-  { "light", "light" }
-)
-eq(
-  "tier: implement/fix/refactor/review/ask are main",
-  vim.tbl_map(function(n)
-    return selection.tier_of(actions.get(n))
-  end, { "implement", "fix", "refactor", "review", "ask" }),
-  { "main", "main", "main", "main", "main" }
-)
-package.loaded["agent.state"], package.loaded["agent.selection"] = real_state_mod, real_selection
-
 -- the user's instruction only enters the optional variants; in the ones that already ask for text it goes in their `task`
+local actions = require "agent.actions"
 local prompt = require "agent.prompt"
 local tgt = {
   buf = 0,

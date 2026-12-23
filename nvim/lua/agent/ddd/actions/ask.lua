@@ -8,6 +8,7 @@ return {
   scope = "function",
   context = { "rules", "ddd", "types", "callees" },
   output = "text",
+  tier = "ask",
   input = "what do you want to know?",
   system = function(env)
     return ("TASK answer a DDD / architecture question about <target> in %s, Markdown: answer first, citing the layers, ports and files in <ddd>. If the message lacks the information, say exactly what is missing; do not guess.\n%s"):format(

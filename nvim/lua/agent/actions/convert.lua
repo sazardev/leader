@@ -40,7 +40,7 @@ return {
   scope = "lines",
   context = { "rules" },
   output = "replace",
-  tier = "light",
+  tier = "helper",
   input = "root type name or what to make (empty: the usual)",
   input_optional = true,
   ---@param target AgentTarget
