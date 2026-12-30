@@ -43,7 +43,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\nvim" -Target "$PWD\nvim"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/AppData/Local/nvim-data
           key: nvim-data-${{ runner.os }}-${{ hashFiles('nvim/lazy-lock.json') }}
@@ -69,7 +69,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\nvim" -Target "$PWD\nvim"
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: ~/AppData/Local/nvim-data
           key: nvim-data-${{ runner.os }}-${{ hashFiles('nvim/lazy-lock.json') }}
